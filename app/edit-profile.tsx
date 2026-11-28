@@ -6,6 +6,7 @@ import { profileService } from '@/services/api/profileService';
 import { RootState } from '@/store/store';
 import { UpdateProfileRequest } from '@/types/accountTypes';
 import { Ionicons } from '@/components/FlatIcon';
+import AvatarPicker from '@/components/AvatarPicker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
@@ -41,6 +42,7 @@ export default function EditProfileScreen() {
   const [instagramHandle, setInstagramHandle] = useState(user?.instagram_handle || user?.username || '');
   const [isUpdating, setIsUpdating] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
 
   const themeColors = {
     background: isDark ? '#000' : '#fff',
@@ -180,6 +182,9 @@ export default function EditProfileScreen() {
             <TouchableOpacity style={styles.changePhotoButton} onPress={handlePickImage}>
               <Text style={styles.changePhotoText}>Change Photo</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={[styles.removePhotoButton, { borderColor: Colors.light.primary }]} onPress={() => setPickingAvatar(true)}>
+              <Text style={[styles.removePhotoText, { color: isDark ? Colors.light.primary : '#00838F' }]}>Use an avatar</Text>
+            </TouchableOpacity>
             {user?.avatar && (
               <TouchableOpacity style={styles.removePhotoButton} onPress={handleDeleteImage}>
                 <Text style={styles.removePhotoText}>Remove</Text>
@@ -252,6 +257,7 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      <AvatarPicker visible={pickingAvatar} onClose={() => setPickingAvatar(false)} onPick={uploadImage} isDark={isDark} />
     </View>
   );
 }
@@ -317,7 +323,9 @@ const styles = StyleSheet.create({
   },
   avatarButtons: {
     flexDirection: 'row',
-    gap: 16,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 12,
   },
   changePhotoButton: {
     paddingHorizontal: 16,
