@@ -1,6 +1,8 @@
+import Sticker from '@/components/Sticker';
 import { Illo } from '@/constants/Illustration';
+import type { StickerName } from '@/constants/Stickers';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, View, useColorScheme } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
 /* Flat, outline-free scenes. Depth comes from a lit face and a shaded face of
@@ -491,11 +493,37 @@ type Props = {
   animated?: boolean;
 };
 
+/* Scenes that have an illustrated sticker show it instead: same box, same soft
+   backdrop, so every screen that used the scene picks up the sticker. The rest
+   (offline, check, goodbye) keep their drawn scene. */
+const STICKER_FOR: Partial<Record<IllustrationName, StickerName>> = {
+  town: 'map',
+  calendar: 'calendar',
+  chat: 'chat',
+  bag: 'bag',
+  bell: 'bell',
+  heart: 'heart',
+  search: 'search',
+  coins: 'coins',
+};
+
 export default function FlatIllustration({ name, width = 200, tint, soft, animated = false }: Props) {
+  const stickerName = STICKER_FOR[name];
   const Scene = scenes[name];
   const p = usePhase(animated);
   const isDark = useColorScheme() === 'dark';
   const backdrop = tint ?? (soft ? (isDark ? '#12333B' : '#E3F7FA') : undefined);
+  if (stickerName) {
+    const box = (width * 180) / 240;
+    const size = Math.min(Math.round(width * 0.58), 200);
+    const disc = Math.round(width * 0.667);
+    return (
+      <View style={{ width, height: box, alignItems: 'center', justifyContent: 'center' }}>
+        {backdrop ? <View style={{ position: 'absolute', width: disc, height: disc, borderRadius: disc / 2, backgroundColor: backdrop }} /> : null}
+        <Sticker name={stickerName} size={size} />
+      </View>
+    );
+  }
   return (
     <Svg width={width} height={(width * 180) / 240} viewBox="0 0 240 180" {...hiddenFromAssistiveTech}>
       {backdrop ? <Circle cx={120} cy={92} r={80} fill={backdrop} /> : null}

@@ -1,4 +1,4 @@
-import FlatIllustration from '@/components/illustrations/FlatIllustration';
+import Sticker from '@/components/Sticker';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import { extractList } from '@/utils/extractList';
 import SalesChart, { SalesChartPoint } from '@/components/analytics/SalesChart';
@@ -193,7 +193,7 @@ export default function WalletScreen() {
                 </Text>
               ) : null}
             </View>
-            <FlatIllustration name="coins" width={132} animated />
+            <Sticker name="wallet" size={104} />
           </View>
           <TouchableOpacity
             style={[styles.withdrawBtn, balance <= 0 && { opacity: 0.5 }]}

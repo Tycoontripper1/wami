@@ -125,6 +125,8 @@
 // });
 
 import FlatTabIcon, { TabIconName } from '@/components/FlatTabIcon';
+import Sticker from '@/components/Sticker';
+import type { StickerName } from '@/constants/Stickers';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { Illo } from '@/constants/Illustration';
@@ -135,9 +137,9 @@ import React, { useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const POST_OPTIONS: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; route: string }[] = [
-  { key: 'service', label: 'Add a Service', icon: 'briefcase-outline', route: '/add-service' },
-  { key: 'product', label: 'List a Product', icon: 'pricetag-outline', route: '/(tabs)/sell' },
+const POST_OPTIONS: { key: string; label: string; sticker: StickerName; route: string }[] = [
+  { key: 'service', label: 'Add a Service', sticker: 'scissors', route: '/add-service' },
+  { key: 'product', label: 'List a Product', sticker: 'bag', route: '/(tabs)/sell' },
 ];
 
 function PostOptionsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -168,9 +170,7 @@ function PostOptionsModal({ visible, onClose }: { visible: boolean; onClose: () 
               style={[modalStyles.option, { borderColor: isDark ? '#2C2C2E' : '#E5E7EB' }]}
               onPress={() => handleSelect(opt.route)}
             >
-              <View style={[modalStyles.optionIcon, { backgroundColor: Colors.light.primary + '20' }]}>
-                <Ionicons name={opt.icon} size={22} color={Colors.light.primary} />
-              </View>
+              <Sticker name={opt.sticker} size={46} />
               <Text style={[modalStyles.optionLabel, { color: isDark ? '#fff' : '#0F1419' }]}>{opt.label}</Text>
               <Ionicons name="chevron-forward" size={18} color={isDark ? '#8E8E93' : '#6B7280'} />
             </TouchableOpacity>
@@ -190,7 +190,6 @@ const modalStyles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingVertical: 14, borderBottomWidth: 1,
   },
-  optionIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   optionLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
 });
 
