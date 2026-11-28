@@ -1,39 +1,59 @@
 import { Text, TextInput } from '@/components/AppText';
+import { Ionicons } from '@/components/FlatIcon';
 import Colors from '@/constants/Colors';
+import { apiClient } from '@/services/api/client';
 import { ApiOffer, OfferStatus, answerOffer } from '@/services/api/offersService';
+import { absoluteUrl } from '@/utils/mediaUrl';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Alert } from '@/components/AppAlert';
 
-/* A price offer, drawn in the chat in place of a plain message. Whoever
-   received it (the message is not theirs) can Accept, Decline or Counter while
-   it is pending; whoever made it can Withdraw it. Once it is answered the card
-   says so, and an accepted offer points the buyer back to the item, where the
-   server prices it at the agreed amount. */
+/* A price offer in the chat. Kept quiet: the item, the offered price with the
+   listed price beside it, one line saying where it stands, and the actions the
+   server allows this person (accept, counter, decline, or withdraw). An accepted
+   offer gives the buyer one button to the item at that price. */
 
 type Theme = { text: string; subText: string; border: string; card: string };
 
-const LABEL: Record<OfferStatus, string> = {
-  pending: 'Waiting for an answer',
-  accepted: 'Accepted',
-  declined: 'Declined',
-  countered: 'Countered',
-  withdrawn: 'Withdrawn',
-  expired: 'Expired',
-};
-
-const TONE: Record<OfferStatus, string> = {
-  pending: '#E08A00',
-  accepted: '#1F8F6C',
-  declined: '#E5533F',
-  countered: '#7660D0',
-  withdrawn: '#6B7280',
-  expired: '#6B7280',
+const STATUS: Record<OfferStatus, { label: string; tone: string }> = {
+  pending: { label: 'Waiting for an answer', tone: '#C98A12' },
+  accepted: { label: 'Accepted', tone: '#1F9D73' },
+  declined: { label: 'Declined', tone: '#D9534F' },
+  countered: { label: 'Countered', tone: '#8A939B' },
+  withdrawn: { label: 'Withdrawn', tone: '#8A939B' },
+  expired: { label: 'Expired', tone: '#8A939B' },
 };
 
 const naira = (n: number) => `₦${n.toLocaleString()}`;
+
+/* The chat's offer block has no item details, so fetch the listing once per id. */
+const listings = new Map<string, Promise<{ title?: string; thumb?: string }>>();
+function useListing(id: string, known?: { title?: string; thumb?: string }) {
+  const [info, setInfo] = useState(known?.title ? known : undefined);
+  useEffect(() => {
+    if (info?.title || !id) return;
+    let live = true;
+    if (!listings.has(id)) {
+      listings.set(
+        id,
+        apiClient
+          .get<any>(`/offerings/${id}`, { raw: true, expectUnsupported: true } as any)
+          .then((res: any) => {
+            const d = res?.data?.offering ?? res?.data?.data ?? res?.data ?? {};
+            return { title: d.title ?? d.name, thumb: d.thumbnail_url ?? d.media_url };
+          })
+          .catch(() => ({}))
+      );
+    }
+    listings.get(id)!.then((v) => live && setInfo(v));
+    return () => {
+      live = false;
+    };
+  }, [id, info?.title]);
+  return info;
+}
 
 export default function OfferCard({
   offer,
@@ -55,19 +75,22 @@ export default function OfferCard({
   const [busy, setBusy] = useState<string | null>(null);
   const [countering, setCountering] = useState(false);
   const [counter, setCounter] = useState('');
+  const item = useListing(offer.listing_id, { title: offer.listing_title, thumb: offer.listing_thumb });
 
   const pending = offer.status === 'pending';
-  const tone = TONE[offer.status];
-  // The server lists what this person may do; fall back to the side they are on.
-  const can = (action: string) => (offer.actions ? offer.actions.includes(action) : action === 'withdrawn' ? pending && !incoming : pending && incoming);
+  const status = STATUS[offer.status];
+  const can = (action: string) =>
+    offer.actions ? offer.actions.includes(action) : action === 'withdrawn' ? pending && !incoming : pending && incoming;
   const canAnswer = can('accepted') || can('declined') || can('countered');
   const isBuyer = offer.buyer_id !== undefined && myId !== undefined ? offer.buyer_id === myId : !incoming;
+  const label = offer.parent_id ? (incoming ? 'Counter offer' : 'Your counter offer') : incoming ? 'Offer' : 'Your offer';
+  const thumb = absoluteUrl(item?.thumb);
 
-  const run = async (status: 'accepted' | 'declined' | 'countered' | 'withdrawn', amount?: number) => {
-    setBusy(status);
+  const run = async (next: 'accepted' | 'declined' | 'countered' | 'withdrawn', amount?: number) => {
+    setBusy(next);
     try {
-      const next = await answerOffer(offer.id, status, amount);
-      onChange(next, status === 'countered');
+      const updated = await answerOffer(offer.id, next, amount);
+      onChange(updated, next === 'countered');
       setCountering(false);
       setCounter('');
     } catch (error: any) {
@@ -90,37 +113,39 @@ export default function OfferCard({
     run('countered', amount);
   };
 
-  const button = (label: string, onPress: () => void, kind: 'primary' | 'plain' | 'danger', key: string) => (
-    <TouchableOpacity
-      key={key}
-      onPress={onPress}
-      disabled={busy !== null}
-      accessibilityRole="button"
-      style={[
-        styles.btn,
-        kind === 'primary' && { backgroundColor: Colors.light.primary },
-        kind === 'plain' && { borderWidth: 1, borderColor: theme.border },
-        kind === 'danger' && { borderWidth: 1, borderColor: '#E5533F' },
-        busy !== null && { opacity: 0.6 },
-      ]}
-    >
-      {busy === key ? (
-        <ActivityIndicator size="small" color={kind === 'primary' ? '#0F1419' : theme.text} />
-      ) : (
-        <Text style={[styles.btnText, { color: kind === 'primary' ? '#0F1419' : kind === 'danger' ? '#E5533F' : theme.text }]}>{label}</Text>
-      )}
+  const primary = (text: string, onPress: () => void, key: string) => (
+    <TouchableOpacity key={key} onPress={onPress} disabled={busy !== null} accessibilityRole="button" style={[styles.primary, busy !== null && busy !== key && { opacity: 0.55 }]}>
+      {busy === key ? <ActivityIndicator size="small" color="#0F1419" /> : <Text style={styles.primaryText}>{text}</Text>}
+    </TouchableOpacity>
+  );
+  const quiet = (text: string, onPress: () => void, key: string, color = theme.text) => (
+    <TouchableOpacity key={key} onPress={onPress} disabled={busy !== null} accessibilityRole="button" style={styles.quiet} hitSlop={6}>
+      {busy === key ? <ActivityIndicator size="small" color={color} /> : <Text style={[styles.quietText, { color }]}>{text}</Text>}
     </TouchableOpacity>
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-      <Text style={[styles.kicker, { color: theme.subText }]}>{incoming ? 'Price offer for you' : 'Your price offer'}</Text>
-      <Text style={[styles.amount, { color: theme.text }]}>{naira(offer.amount)}</Text>
-      {offer.listed_price ? <Text style={[styles.listed, { color: theme.subText }]}>Listed at {naira(offer.listed_price)}</Text> : null}
-
-      <View style={[styles.pill, { backgroundColor: tone + '22' }]}>
-        <Text style={[styles.pillText, { color: tone }]}>{pending && !incoming ? 'Waiting for a reply' : LABEL[offer.status]}</Text>
+    <View style={[styles.card, { backgroundColor: theme.card }]}>
+      <View style={styles.itemRow}>
+        <View style={[styles.thumb, { backgroundColor: theme.border }]}>
+          {thumb ? <Image source={{ uri: thumb }} style={styles.thumbImg} /> : <Ionicons name="bag" size={18} color={theme.subText} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, { color: theme.subText }]}>{label}</Text>
+          <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+            {item?.title ?? 'Item'}
+          </Text>
+        </View>
       </View>
+
+      <View style={styles.priceRow}>
+        <Text style={[styles.amount, { color: theme.text }]}>{naira(offer.amount)}</Text>
+        {offer.listed_price && offer.listed_price !== offer.amount ? (
+          <Text style={[styles.listed, { color: theme.subText }]}>{naira(offer.listed_price)}</Text>
+        ) : null}
+      </View>
+
+      <Text style={[styles.status, { color: status.tone }]}>{pending && !incoming ? 'Waiting for a reply' : status.label}</Text>
 
       {canAnswer ? (
         countering ? (
@@ -131,42 +156,47 @@ export default function OfferCard({
               placeholder="Your price (₦)"
               placeholderTextColor={theme.subText}
               keyboardType="numeric"
+              autoFocus
               style={[styles.input, { color: theme.text, borderColor: theme.border }]}
             />
-            <View style={styles.row}>
-              {button('Send counter', sendCounter, 'primary', 'countered')}
-              {button('Cancel', () => setCountering(false), 'plain', 'cancel')}
+            <View style={styles.actions}>
+              {primary('Send counter', sendCounter, 'countered')}
+              {quiet('Cancel', () => setCountering(false), 'cancel', theme.subText)}
             </View>
           </View>
         ) : (
-          <View style={styles.row}>
-            {can('accepted') ? button('Accept', () => run('accepted'), 'primary', 'accepted') : null}
-            {can('countered') ? button('Counter', () => setCountering(true), 'plain', 'counter') : null}
-            {can('declined') ? button('Decline', () => run('declined'), 'danger', 'declined') : null}
+          <View style={styles.actions}>
+            {can('accepted') ? primary('Accept', () => run('accepted'), 'accepted') : null}
+            {can('countered') ? quiet('Counter', () => setCountering(true), 'counter') : null}
+            {can('declined') ? quiet('Decline', () => run('declined'), 'declined', '#D9534F') : null}
           </View>
         )
       ) : null}
 
-      {can('withdrawn') ? <View style={styles.row}>{button('Withdraw', () => run('withdrawn'), 'plain', 'withdrawn')}</View> : null}
+      {can('withdrawn') ? <View style={styles.actions}>{quiet('Withdraw', () => run('withdrawn'), 'withdrawn', theme.subText)}</View> : null}
 
       {offer.status === 'accepted' && isBuyer && offer.listing_id ? (
-        <View style={styles.row}>
-          {button(`Buy at ${naira(offer.amount)}`, () => router.push(`/product-detail/${offer.listing_id}` as any), 'primary', 'buy')}
-        </View>
+        <View style={styles.actions}>{primary(`Buy at ${naira(offer.amount)}`, () => router.push(`/product-detail/${offer.listing_id}` as any), 'buy')}</View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 14, padding: 14, minWidth: 220, maxWidth: 300 },
-  kicker: { fontSize: 12, fontWeight: '600' },
-  amount: { fontSize: 26, fontWeight: '800', marginTop: 2 },
-  listed: { fontSize: 13, marginTop: 2 },
-  pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
-  pillText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  btn: { minHeight: 40, borderRadius: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: 14, fontWeight: '700' },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, height: 44, fontSize: 15 },
+  card: { borderRadius: 18, padding: 14, width: 256 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  thumb: { width: 36, height: 36, borderRadius: 9, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  thumbImg: { width: '100%', height: '100%' },
+  label: { fontSize: 12 },
+  title: { fontSize: 14.5, fontWeight: '600' },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 10 },
+  amount: { fontSize: 24, fontWeight: '700' },
+  listed: { fontSize: 14, textDecorationLine: 'line-through' },
+  status: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
+  primary: { flex: 1, height: 40, borderRadius: 10, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: '#0F1419', fontSize: 14.5, fontWeight: '700' },
+  quiet: { height: 40, justifyContent: 'center', paddingHorizontal: 2 },
+  quietText: { fontSize: 14.5, fontWeight: '600' },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, height: 46, fontSize: 15 },
 });

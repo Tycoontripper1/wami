@@ -1,3 +1,5 @@
+import ChatBackdrop from '@/components/chat/ChatBackdrop';
+import MessageBubble from '@/components/chat/MessageBubble';
 import OfferCard from '@/components/chat/OfferCard';
 import RoleBadge from '@/components/RoleBadge';
 import { roleOf } from '@/utils/accountRole';
@@ -61,7 +63,7 @@ export default function ChatScreen() {
     inputBg: isDark ? '#1A1A1A' : '#F5F5F5',
     border: isDark ? '#333' : '#E0E0E0',
     myBubble: Colors.light.primary,
-    theirBubble: isDark ? '#1A1A1A' : '#F0F0F0',
+    theirBubble: isDark ? '#26262A' : '#E9E9EB',
   };
 
   const load = useCallback(async () => {
@@ -177,7 +179,17 @@ export default function ChatScreen() {
     }
   };
 
-  const renderMessage = ({ item }: { item: ApiMessage }) => {
+  // Messages from the same person within a few minutes form a run: tight together,
+  // with the tail and the time only on the last one.
+  const isCard = (m?: ApiMessage) => !!m && m.type === 'offer' && !!m.offer && String(m.sender_id ?? '') === m.offer.from_user_id;
+  const sameRun = (a?: ApiMessage, b?: ApiMessage) => {
+    if (!a || !b || isCard(a) || isCard(b)) return false;
+    if (String(a.sender_id ?? '') !== String(b.sender_id ?? '')) return false;
+    const gap = Math.abs(new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime());
+    return Number.isFinite(gap) && gap < 5 * 60 * 1000;
+  };
+
+  const renderMessage = ({ item, index }: { item: ApiMessage; index: number }) => {
     const isMyMessage = String(item.sender_id ?? '') === currentUserId;
     // A price offer is a card with its own buttons, not a bubble of text. The server
     // also posts the answer ("Accepted ₦45,000…") with the same offer attached: that
@@ -195,32 +207,29 @@ export default function ChatScreen() {
             theme={{ text: themeColors.text, subText: themeColors.subText, border: themeColors.border, card: themeColors.theirBubble }}
             onChange={(next, countered) => {
               setMessages((prev) => prev.map((m) => (m.id === item.id ? { ...m, offer: next } : m)));
-              if (countered) load();
+              load();
             }}
           />
         </View>
       );
     }
+    const first = !sameRun(messages[index - 1], item);
+    const last = !sameRun(item, messages[index + 1]);
     return (
-      <View style={[styles.messageRow, isMyMessage && styles.myMessageRow]}>
-        {!isMyMessage && recipientAvatar && (
-          <Image source={{ uri: recipientAvatar }} style={styles.messageAvatar} />
-        )}
-        <View
-          style={[
-            styles.messageBubble,
-            isMyMessage ? { backgroundColor: themeColors.myBubble } : { backgroundColor: themeColors.theirBubble },
-          ]}
-        >
-          <Text style={[styles.messageText, { color: isMyMessage ? '#0F1419' : themeColors.text }]}>
-            {item.body}
-          </Text>
-          {item.created_at && (
-            <Text style={[styles.messageTime, { color: isMyMessage ? 'rgba(15,20,25,0.7)' : themeColors.subText }]}>
-              {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </Text>
-          )}
-        </View>
+      <View style={[styles.messageRow, isMyMessage && styles.myMessageRow, { marginBottom: last ? 10 : 2 }]}>
+        {!isMyMessage && recipientAvatar ? (
+          last ? <Image source={{ uri: recipientAvatar }} style={styles.messageAvatar} /> : <View style={styles.messageAvatar} />
+        ) : null}
+        <MessageBubble
+          text={String(item.body ?? '')}
+          time={item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined}
+          mine={isMyMessage}
+          first={first}
+          last={last}
+          color={isMyMessage ? themeColors.myBubble : themeColors.theirBubble}
+          textColor={isMyMessage ? '#0F1419' : themeColors.text}
+          timeColor={themeColors.subText}
+        />
       </View>
     );
   };
@@ -261,6 +270,8 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       ) : (
+        <View style={{ flex: 1 }}>
+        <ChatBackdrop isDark={isDark} />
         <FlatList
           ref={flatListRef}
           data={messages}
@@ -276,6 +287,7 @@ export default function ChatScreen() {
             </View>
           }
         />
+        </View>
       )}
 
       {/* Input Area */}

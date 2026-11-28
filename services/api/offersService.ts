@@ -25,6 +25,11 @@ export interface ApiOffer {
   /** Who made this offer (the buyer, or the seller when it is a counter) and who it is for. */
   from_user_id?: string;
   to_user_id?: string;
+  /** The item, as the server sends it with the offer. */
+  listing_title?: string;
+  listing_thumb?: string;
+  /** Set when this offer is a counter to an earlier one. */
+  parent_id?: string;
   /** What the signed-in person may do now, as the server says: accepted, declined, countered, withdrawn. */
   actions?: string[];
   /** Naira being offered. */
@@ -55,6 +60,9 @@ export const normaliseOffer = (raw: any): ApiOffer | null => {
     seller_id: raw.seller_id !== undefined ? String(raw.seller_id) : undefined,
     from_user_id: raw.from_user_id !== undefined ? String(raw.from_user_id) : undefined,
     to_user_id: raw.to_user_id !== undefined ? String(raw.to_user_id) : undefined,
+    parent_id: raw.parent_id !== undefined && raw.parent_id !== null ? String(raw.parent_id) : undefined,
+    listing_title: raw.listing?.title ?? raw.listing_title ?? undefined,
+    listing_thumb: raw.listing?.thumbnail_url ?? raw.listing?.media_url ?? undefined,
     actions: Array.isArray(raw.actions) ? raw.actions.map((a: unknown) => String(a)) : undefined,
     amount: num(raw.amount),
     listed_price: raw.listed_price !== undefined ? num(raw.listed_price) : undefined,
