@@ -11,6 +11,7 @@ import {
   OrderStatusValue,
   orderRole,
   toAmount,
+  cancelOrder,
   updateOrderStatus,
 } from '@/services/api/ordersService';
 import OrderJourney from '@/components/order/OrderJourney';
@@ -163,6 +164,28 @@ export default function OrderDetailScreen() {
     nextMove = { to: 'complete', label: 'Confirm and finish', ask: 'Confirm everything is as you ordered. This closes the order.' };
   }
   const canCancel = role === 'buyer' && awaitingPayment && st === 'placed';
+  // A paid order can still be called off until it leaves the seller.
+  const canCancelPaid = role === 'buyer' && paid && (st === 'placed' || st === 'packing');
+
+  const cancelPaid = () =>
+    Alert.alert('Cancel this order?', 'The seller is told straight away, and the order stops here. This cannot be undone.', [
+      { text: 'Keep the order', style: 'cancel' },
+      {
+        text: 'Cancel order',
+        style: 'destructive',
+        onPress: async () => {
+          setMoving(true);
+          try {
+            await cancelOrder(order.id);
+            await load('refresh');
+          } catch (error: any) {
+            Alert.alert("That didn't go through", error?.message ?? 'Please try again.');
+          } finally {
+            setMoving(false);
+          }
+        },
+      },
+    ]);
 
   const move = (to: OrderStatusValue, ask: string, label: string, destructive = false) =>
     Alert.alert(label, ask, [
@@ -228,6 +251,11 @@ export default function OrderDetailScreen() {
           ) : null}
           {canCancel ? (
             <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 8 }} onPress={() => move('cancelled', 'This order has not been paid for. Cancel it?', 'Cancel order', true)} disabled={moving}>
+              <Text style={{ color: '#E5533F', fontSize: 14, fontWeight: '700' }}>Cancel this order</Text>
+            </TouchableOpacity>
+          ) : null}
+          {canCancelPaid ? (
+            <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 8, marginTop: 4 }} onPress={cancelPaid} disabled={moving}>
               <Text style={{ color: '#E5533F', fontSize: 14, fontWeight: '700' }}>Cancel this order</Text>
             </TouchableOpacity>
           ) : null}

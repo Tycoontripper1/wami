@@ -22,6 +22,11 @@ export interface ApiOffer {
   conversation_id?: string;
   buyer_id?: string;
   seller_id?: string;
+  /** Who made this offer (the buyer, or the seller when it is a counter) and who it is for. */
+  from_user_id?: string;
+  to_user_id?: string;
+  /** What the signed-in person may do now, as the server says: accepted, declined, countered, withdrawn. */
+  actions?: string[];
   /** Naira being offered. */
   amount: number;
   /** What the listing costs without the offer. */
@@ -48,6 +53,9 @@ export const normaliseOffer = (raw: any): ApiOffer | null => {
     conversation_id: raw.conversation_id !== undefined ? String(raw.conversation_id) : undefined,
     buyer_id: raw.buyer_id !== undefined ? String(raw.buyer_id) : undefined,
     seller_id: raw.seller_id !== undefined ? String(raw.seller_id) : undefined,
+    from_user_id: raw.from_user_id !== undefined ? String(raw.from_user_id) : undefined,
+    to_user_id: raw.to_user_id !== undefined ? String(raw.to_user_id) : undefined,
+    actions: Array.isArray(raw.actions) ? raw.actions.map((a: unknown) => String(a)) : undefined,
     amount: num(raw.amount),
     listed_price: raw.listed_price !== undefined ? num(raw.listed_price) : undefined,
     status: STATUSES.includes(status) ? status : 'pending',

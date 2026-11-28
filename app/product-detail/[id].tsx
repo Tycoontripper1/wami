@@ -48,6 +48,8 @@ interface ProductDetail {
   description?: string;
   /** The id /cart/items wants; the old product id, which differs from the listing id. */
   cartProductId?: string;
+  /** The listing (offering) id: what offers, reviews and saves refer to. */
+  listingId?: string;
   sellerName?: string;
   sellerId?: string;
   sellerAvatar?: string;
@@ -59,6 +61,8 @@ interface ProductDetail {
 
 const mapApiProductToDetail = (p: any): ProductDetail => ({
   id: String(p.id),
+  // /products/:id answers with its own id plus listing_id; /offerings/:id answers with the listing id itself.
+  listingId: String(p.listing_id ?? p.legacy?.offering_id ?? p.id),
   name: p.title || p.name || 'Untitled',
   // /products/:id returns price as a string ("50000.00"); coerce it.
   // Confirmed live 2026-09-29.
@@ -161,7 +165,7 @@ export default function ProductDetailScreen() {
         // With offers on the server, the offer is a real record the seller answers with
         // buttons. Without them it is a plain chat message and the seller replies in text.
         if (OFFERS_ENABLED) {
-          const offer = await createOffer({ listing_id: productId, amount });
+          const offer = await createOffer({ listing_id: product.listingId ?? productId, amount });
           setShowOfferInput(false);
           setOfferPrice('');
           Alert.alert('Offer sent', 'The seller can accept, decline or counter it in chat.', [

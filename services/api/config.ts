@@ -120,6 +120,7 @@ export const API_ENDPOINTS = {
     LIST: '/orders',
     BY_ID: (id: string | number) => `/orders/${id}`,
     STATUS: (id: string | number) => `/orders/${id}/status`,
+    CANCEL: (id: string | number) => `/orders/${id}/cancel`,
   },
 
   // Payments — "Payments" folder. The collection only documents
@@ -241,6 +242,10 @@ export const API_ENDPOINTS = {
   },
 
   // Push tokens: register this phone on sign-in, remove it on sign-out
+  BANKS: {
+    LIST: '/banks',
+    RESOLVE: '/banks/resolve',
+  },
   DEVICES: {
     REGISTER: '/devices',
     BY_TOKEN: (token: string) => `/devices/${encodeURIComponent(token)}`,

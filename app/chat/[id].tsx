@@ -179,14 +179,19 @@ export default function ChatScreen() {
 
   const renderMessage = ({ item }: { item: ApiMessage }) => {
     const isMyMessage = String(item.sender_id ?? '') === currentUserId;
-    // A price offer is a card with its own buttons, not a bubble of text.
-    if (item.type === 'offer' && item.offer) {
+    // A price offer is a card with its own buttons, not a bubble of text. The server
+    // also posts the answer ("Accepted ₦45,000…") with the same offer attached: that
+    // one is shown as an ordinary message, so the offer does not appear twice.
+    const offerMaker = item.offer?.from_user_id;
+    const isAnswer = !!item.offer && offerMaker !== undefined && String(item.sender_id ?? '') !== offerMaker;
+    if (item.type === 'offer' && item.offer && !isAnswer) {
       return (
         <View style={[styles.messageRow, isMyMessage && styles.myMessageRow]}>
           {!isMyMessage && recipientAvatar && <Image source={{ uri: recipientAvatar }} style={styles.messageAvatar} />}
           <OfferCard
             offer={item.offer}
-            incoming={!isMyMessage}
+            incoming={item.offer.to_user_id !== undefined ? item.offer.to_user_id === currentUserId : !isMyMessage}
+            myId={currentUserId}
             theme={{ text: themeColors.text, subText: themeColors.subText, border: themeColors.border, card: themeColors.theirBubble }}
             onChange={(next, countered) => {
               setMessages((prev) => prev.map((m) => (m.id === item.id ? { ...m, offer: next } : m)));

@@ -25,4 +25,4 @@ export const DELIVERY_ENABLED = false;
 // (404), so "Offer price" still sends a plain chat message and the seller can
 // only reply in text. Flip to true once POST /offers and PUT /offers/:id exist
 // and an accepted offer sets the price in the cart (see the backend brief).
-export const OFFERS_ENABLED = false;
+export const OFFERS_ENABLED = true;

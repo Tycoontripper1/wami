@@ -144,7 +144,13 @@ export default function CartScreen() {
                 )}
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.name, { color: t.text }]} numberOfLines={2}>{item.name}</Text>
-                  <Text style={[styles.price, { color: Colors.light.primary }]}>₦{item.price.toLocaleString()}</Text>
+                  <Text style={[styles.price, { color: Colors.light.primary }]}>
+                    ₦{item.price.toLocaleString()}
+                    {item.listedPrice ? (
+                      <Text style={{ color: t.sub, fontSize: 13, fontWeight: '500', textDecorationLine: 'line-through' }}>  ₦{item.listedPrice.toLocaleString()}</Text>
+                    ) : null}
+                  </Text>
+                  {item.listedPrice ? <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Your accepted offer</Text> : null}
                   <View style={styles.qtyRow}>
                     <TouchableOpacity
                       style={[styles.qtyBtn, { borderColor: t.border }, item.quantity <= 1 && { opacity: 0.4 }]}

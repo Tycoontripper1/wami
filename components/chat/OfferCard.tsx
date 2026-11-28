@@ -38,12 +38,15 @@ const naira = (n: number) => `₦${n.toLocaleString()}`;
 export default function OfferCard({
   offer,
   incoming,
+  myId,
   theme,
   onChange,
 }: {
   offer: ApiOffer;
   /** True when the other person made this offer, so it is mine to answer. */
   incoming: boolean;
+  /** The signed-in person, to tell the buyer from the seller. */
+  myId?: string;
   theme: Theme;
   /** Called with the updated offer, and again after a counter, so the chat can reload. */
   onChange: (offer: ApiOffer, countered?: boolean) => void;
@@ -55,6 +58,10 @@ export default function OfferCard({
 
   const pending = offer.status === 'pending';
   const tone = TONE[offer.status];
+  // The server lists what this person may do; fall back to the side they are on.
+  const can = (action: string) => (offer.actions ? offer.actions.includes(action) : action === 'withdrawn' ? pending && !incoming : pending && incoming);
+  const canAnswer = can('accepted') || can('declined') || can('countered');
+  const isBuyer = offer.buyer_id !== undefined && myId !== undefined ? offer.buyer_id === myId : !incoming;
 
   const run = async (status: 'accepted' | 'declined' | 'countered' | 'withdrawn', amount?: number) => {
     setBusy(status);
@@ -115,7 +122,7 @@ export default function OfferCard({
         <Text style={[styles.pillText, { color: tone }]}>{pending && !incoming ? 'Waiting for a reply' : LABEL[offer.status]}</Text>
       </View>
 
-      {pending && incoming ? (
+      {canAnswer ? (
         countering ? (
           <View style={{ marginTop: 12 }}>
             <TextInput
@@ -133,16 +140,16 @@ export default function OfferCard({
           </View>
         ) : (
           <View style={styles.row}>
-            {button('Accept', () => run('accepted'), 'primary', 'accepted')}
-            {button('Counter', () => setCountering(true), 'plain', 'counter')}
-            {button('Decline', () => run('declined'), 'danger', 'declined')}
+            {can('accepted') ? button('Accept', () => run('accepted'), 'primary', 'accepted') : null}
+            {can('countered') ? button('Counter', () => setCountering(true), 'plain', 'counter') : null}
+            {can('declined') ? button('Decline', () => run('declined'), 'danger', 'declined') : null}
           </View>
         )
       ) : null}
 
-      {pending && !incoming ? <View style={styles.row}>{button('Withdraw', () => run('withdrawn'), 'plain', 'withdrawn')}</View> : null}
+      {can('withdrawn') ? <View style={styles.row}>{button('Withdraw', () => run('withdrawn'), 'plain', 'withdrawn')}</View> : null}
 
-      {offer.status === 'accepted' && !incoming && offer.listing_id ? (
+      {offer.status === 'accepted' && isBuyer && offer.listing_id ? (
         <View style={styles.row}>
           {button(`Buy at ${naira(offer.amount)}`, () => router.push(`/product-detail/${offer.listing_id}` as any), 'primary', 'buy')}
         </View>

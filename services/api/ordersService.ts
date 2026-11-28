@@ -110,6 +110,8 @@ export interface CartLine {
   productId: string;
   name: string;
   price: number;
+  /** The listed price when an accepted offer has lowered it; otherwise undefined. */
+  listedPrice?: number;
   quantity: number;
   image?: string;
 }
@@ -117,12 +119,17 @@ export interface CartLine {
 const toLine = (raw: any, index: number): CartLine => {
   const product = raw.product ?? raw.listing ?? {};
   const quantity = Number(raw.quantity ?? raw.qty ?? 1) || 1;
-  const unit = Number(raw.unit_price ?? raw.price ?? product.price ?? 0) || 0;
+  const listed = Number(raw.unit_price ?? raw.price ?? product.price ?? 0) || 0;
+  // An accepted offer prices the line: the server sends it as offer.unit_price
+  // (and in line_total) while unit_price stays the listed price.
+  const offerUnit = Number(raw.offer?.unit_price);
+  const unit = Number.isFinite(offerUnit) && offerUnit > 0 ? offerUnit : listed;
   return {
     id: String(raw.id ?? raw.cart_item_id ?? index),
     productId: String(raw.product_id ?? product.id ?? raw.id ?? ''),
     name: product.title || product.name || raw.title || raw.name || 'Item',
     price: unit,
+    listedPrice: unit < listed ? listed : undefined,
     quantity,
     image: absoluteUrl(product.thumbnail_url || product.media_url || raw.thumbnail_url || raw.media_url),
   };
@@ -204,6 +211,12 @@ export const updateOrderStatus = async (
   status: OrderStatusValue
 ): Promise<ApiResponse<ApiOrderRecord>> => {
   return apiClient.put(API_ENDPOINTS.ORDERS.STATUS(id), { status });
+};
+
+// POST /orders/:id/cancel  { reason? }. A buyer can cancel a paid order until it is
+// dispatched; the server refuses later steps and says why.
+export const cancelOrder = async (id: string | number, reason?: string): Promise<ApiResponse<ApiOrderRecord>> => {
+  return apiClient.post(API_ENDPOINTS.ORDERS.CANCEL(id), reason ? { reason } : {});
 };
 
 /** Which side of an order the signed-in person is on. */
