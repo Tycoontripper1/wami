@@ -6,7 +6,7 @@ import CartButton from '@/components/CartButton';
 import { OFFERS_ENABLED } from '@/constants/Features';
 import { startConversation } from '@/services/api/chatService';
 import { createOffer } from '@/services/api/offersService';
-import { addCartItem, getCartLines } from '@/services/api/ordersService';
+import { addCartItem, clearCart, getCartLines } from '@/services/api/ordersService';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { absoluteUrl } from '@/utils/mediaUrl';
 import { getOfferingById } from '@/services/api/offeringsService';
@@ -46,8 +46,6 @@ interface ProductDetail {
   condition?: string;
   size?: string;
   description?: string;
-  /** The id /cart/items wants; the old product id, which differs from the listing id. */
-  cartProductId?: string;
   /** The listing (offering) id: what offers, reviews and saves refer to. */
   listingId?: string;
   sellerName?: string;
@@ -70,7 +68,10 @@ const mapApiProductToDetail = (p: any): ProductDetail => ({
   category: p.category || '',
   // The full-size photo, not the 320px thumbnail the lists use.
   image: p.media_url || p.thumbnail_url || p.image || p.images?.[0] || localProductPhoto(p.id),
-  images: Array.isArray(p.images)
+  // Every photo, in order, from media (each { url, thumb_url, ... }); older rows had images.
+  images: Array.isArray(p.media) && p.media.length
+    ? p.media.map((m: any) => m?.url).filter(Boolean)
+    : Array.isArray(p.images)
     ? p.images.map((i: any) => (typeof i === 'string' ? i : i?.url ?? i?.media_url)).filter(Boolean)
     : undefined,
   status: p.stock === 0 ? 'Sold' : (p.status === 'published' ? 'Active' : p.status || 'Active'),
@@ -83,7 +84,6 @@ const mapApiProductToDetail = (p: any): ProductDetail => ({
     p.seller?.name ||
     [p.user?.first_name, p.user?.last_name].filter(Boolean).join(' ') ||
     undefined,
-  cartProductId: p.legacy?.product_id !== undefined ? String(p.legacy.product_id) : p.id !== undefined ? String(p.id) : undefined,
   sellerId:
     p.creator?.id !== undefined ? String(p.creator.id) : p.creator_id !== undefined ? String(p.creator_id) : undefined,
   sellerAvatar: absoluteUrl(p.creator?.profile_image),
@@ -182,7 +182,7 @@ export default function ProductDetailScreen() {
           return;
         }
         const body = `Hi${product.sellerName ? ` ${product.sellerName.split(' ')[0]}` : ''}, I'd like to offer ₦${amount.toLocaleString()} for "${product.name}" (listed at ₦${product.price.toLocaleString()}). Would that work?`;
-        const res = await startConversation(product.sellerId, body);
+        const res = await startConversation(product.sellerId, body, product.listingId ?? productId);
         setShowOfferInput(false);
         setOfferPrice('');
         const conversationId = (res.data as any)?.id ?? (res.data as any)?.conversation_id;
@@ -240,6 +240,30 @@ export default function ProductDetailScreen() {
     );
   }
 
+  /* Puts this listing in the cart. A cart holds one seller's things: if it already has
+     another seller's, the server says different_seller and we offer to start over. */
+  const putInCart = (): Promise<boolean> =>
+    new Promise((resolve, reject) => {
+      const listingId = product!.listingId ?? productId;
+      addCartItem({ listing_id: listingId, quantity: 1 })
+        .then(() => resolve(true))
+        .catch((error: any) => {
+          if (error?.code !== 'different_seller') return reject(error);
+          Alert.alert('Start a new cart?', 'Your cart has things from another seller. A cart can only hold one seller\'s items, so checking out this one means clearing it.', [
+            { text: 'Keep my cart', style: 'cancel', onPress: () => resolve(false) },
+            {
+              text: 'Start a new cart',
+              style: 'destructive',
+              onPress: () =>
+                clearCart()
+                  .then(() => addCartItem({ listing_id: listingId, quantity: 1 }))
+                  .then(() => resolve(true))
+                  .catch(reject),
+            },
+          ]);
+        });
+    });
+
   // Buy Now: make sure the item is in the cart, then check out the cart.
   const handleBuyNow = () =>
     gate('Sign in to buy this.', async () => {
@@ -249,11 +273,10 @@ export default function ProductDetailScreen() {
       }
       setIsAddingToCart(true);
       try {
-        const wanted = product.cartProductId ?? product.id;
+        const wanted = product.listingId ?? productId;
         const lines = await getCartLines();
-        if (!lines.some((l) => l.productId === wanted)) {
-          await addCartItem({ product_id: wanted, quantity: 1 });
-        }
+        const there = lines.some((l) => (l.listingId ?? '') === wanted);
+        if (!there && !(await putInCart())) return;
         router.push('/checkout' as any);
       } catch (error: any) {
         console.error('Buy now failed:', error);
@@ -271,7 +294,7 @@ export default function ProductDetailScreen() {
       }
       setIsAddingToCart(true);
       try {
-        await addCartItem({ product_id: product.cartProductId ?? product.id, quantity: 1 });
+        if (!(await putInCart())) return;
         Alert.alert('Added to your cart', product.name, [
           { text: 'View cart', onPress: () => router.push('/cart' as any) },
           { text: 'Keep browsing', style: 'cancel' },
@@ -292,7 +315,7 @@ export default function ProductDetailScreen() {
       }
       router.push({
         pathname: '/chat/[id]',
-        params: { id: 'new', recipientId: product.sellerId, name: product.sellerName ?? 'Seller', avatar: product.sellerAvatar ?? '' },
+        params: { id: 'new', recipientId: product.sellerId, name: product.sellerName ?? 'Seller', avatar: product.sellerAvatar ?? '', listingId: product.listingId ?? productId },
       } as any);
     });
 

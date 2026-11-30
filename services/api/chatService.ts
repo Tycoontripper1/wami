@@ -43,11 +43,14 @@ export const getConversations = async (params?: {
 // call).
 export const startConversation = async (
   recipientId: string | number,
-  body: string
+  body: string,
+  /** The listing the chat is about, when it starts from one ("Message" or "Offer price"). */
+  listingId?: string | number
 ): Promise<ApiResponse<ApiConversation>> => {
   return apiClient.post(API_ENDPOINTS.MESSAGES.CONVERSATIONS, {
     recipient_id: recipientId,
     body,
+    ...(listingId !== undefined ? { listing_id: listingId } : {}),
   });
 };
 

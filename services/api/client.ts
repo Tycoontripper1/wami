@@ -180,6 +180,7 @@ class ApiClient {
       serverMessage: errorData.message,
       statusCode: response.status,
       details,
+      meta: errorData.meta,
     };
   }
 

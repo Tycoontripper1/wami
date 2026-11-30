@@ -92,17 +92,21 @@ export default function BookingRescheduleScreen() {
     setIsSubmitting(true);
     try {
       const apiDateTime = toApiDateTime(selectedDate, selectedTime);
-      await rescheduleBooking(bookingId, {
-        scheduled_at: new Date(apiDateTime.replace(' ', 'T')).toISOString(),
-        start_date: apiDateTime,
-        end_date: apiDateTime,
-      });
+      // The new start only: the booking keeps its length.
+      await rescheduleBooking(bookingId, { scheduled_at: new Date(apiDateTime.replace(' ', 'T')).toISOString() });
       Alert.alert('Booking Rescheduled', `Your booking has been moved to ${selectedDate}${selectedTime ? ` at ${selectedTime}` : ''}.`, [
         { text: 'OK', onPress: () => router.back() },
       ]);
     } catch (error: any) {
       console.error('Failed to reschedule booking:', error);
-      Alert.alert("Couldn't Reschedule", error?.message ?? 'Something went wrong. Please try again.');
+      const why: Record<string, string> = {
+        schedule_conflict: 'You already have a booking at that time. Pick another slot.',
+        in_the_past: 'That time has already passed. Pick a later one.',
+        invalid_range: 'That time does not work for this booking. Pick another one.',
+        not_reschedulable: 'This booking can no longer be moved.',
+        not_your_step: 'Only the creative can move a booking. Message them to ask for a new time.',
+      };
+      Alert.alert("Couldn't move the booking", why[error?.code] ?? error?.message ?? 'Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

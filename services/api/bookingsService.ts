@@ -159,13 +159,15 @@ export const releaseMilestone = async (
 };
 
 export interface RescheduleBookingPayload {
-  /** The new date and time. start_date and end_date are sent too until the backend names the field. */
-  scheduled_at: string;
+  /** The new start. The booking keeps its length. (Or send start_date and an optional end_date.) */
+  scheduled_at?: string;
   start_date?: string;
   end_date?: string;
 }
 
-// POST /bookings/:id/reschedule  { start_date, end_date }
+// POST /bookings/:id/reschedule  { scheduled_at } — the creative only. The buyer is told
+// (booking_rescheduled). Refusals: 409 schedule_conflict, 422 in_the_past,
+// 422 invalid_range, 422 not_reschedulable, 403 not_your_step.
 export const rescheduleBooking = async (
   id: string | number,
   payload: RescheduleBookingPayload

@@ -14,7 +14,7 @@ import {
   placeOrder,
   toAmount,
 } from '@/services/api/ordersService';
-import { initializePayment, verifyPayment } from '@/services/api/paymentsService';
+import { initializePayment, settlePayment, verifyPayment } from '@/services/api/paymentsService';
 import type { RootState } from '@/store/store';
 import { SavedAddress, loadAddresses } from '@/utils/addressBook';
 import { absoluteUrl } from '@/utils/mediaUrl';
@@ -156,7 +156,9 @@ export default function CheckoutScreen() {
         // The gateway's webhook is the source of truth; verify is the fallback
         // for when it has not arrived. A refusal here only means "not yet".
         if (reference.current) {
-          await verifyPayment({ order_id: orderId, reference: reference.current }).catch(() => {});
+          const ref = reference.current;
+          // A quiet check asks once; "I have paid" asks a few times while the bank answers.
+          await settlePayment(() => verifyPayment({ order_id: orderId, reference: ref }), quiet ? { tries: 1 } : { tries: 4, every: 3000 });
         }
         const order = await getOrderById(orderId);
         if (PAID.includes(String(order.payment_status ?? '').toLowerCase())) {

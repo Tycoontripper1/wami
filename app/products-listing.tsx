@@ -42,7 +42,7 @@ const mapApiProductToProduct = (p: any): Product => ({
   name: p.title || p.name || 'Untitled',
   price: p.price ?? 0,
   category: p.category || '',
-  image: p.thumbnail_url || p.media_url || p.image || p.images?.[0] || localProductPhoto(p.id),
+  image: p.media?.[0]?.thumb_url || p.thumbnail_url || p.media_url || p.image || p.images?.[0] || localProductPhoto(p.id),
   status: p.stock === 0 ? 'Sold' : (p.status === 'published' ? 'Active' : p.status || 'Active'),
   condition: p.condition,
   size: p.size,

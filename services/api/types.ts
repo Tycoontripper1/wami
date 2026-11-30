@@ -30,6 +30,8 @@ export interface ApiError {
   serverMessage?: string;
   /** Field-level validation messages, when the backend sent them. */
   details?: any;
+  /** Extra facts the backend attaches to a refusal (meta), such as counts or next steps. */
+  meta?: any;
   statusCode?: number;
 }
 

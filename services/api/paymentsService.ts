@@ -38,6 +38,30 @@ export const verifyBookingPayment = async (payload: {
   return apiClient.post(API_ENDPOINTS.PAYMENTS.VERIFY, { gateway: 'paystack', ...payload });
 };
 
+export type PaymentState = 'paid' | 'pending' | 'failed';
+
+/* Verify always answers 200 with status paid, pending or failed. While it says
+   pending, ask again every few seconds, up to `tries` times; stop early when the
+   screen has gone (`live` returns false). A refused call counts as pending. */
+export async function settlePayment(
+  ask: () => Promise<ApiResponse<any>>,
+  { tries = 8, every = 5000, live = () => true }: { tries?: number; every?: number; live?: () => boolean } = {}
+): Promise<PaymentState> {
+  for (let i = 0; i < tries && live(); i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, every));
+    if (!live()) break;
+    try {
+      const res = await ask();
+      const status = String((res.data as any)?.status ?? (res.data as any)?.payment_status ?? '').toLowerCase();
+      if (status === 'paid' || status === 'success' || status === 'successful') return 'paid';
+      if (status === 'failed' || status === 'abandoned') return 'failed';
+    } catch {
+      // not yet
+    }
+  }
+  return 'pending';
+}
+
 export const verifyPayment = async (
   payload: VerifyPaymentPayload
 ): Promise<ApiResponse<any>> => {

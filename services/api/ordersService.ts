@@ -20,7 +20,8 @@ export interface ApiCart {
 }
 
 export interface AddCartItemPayload {
-  product_id: string | number;
+  /** The listing (offering) id. The cart no longer takes the old product id. */
+  listing_id: string | number;
   quantity: number;
 }
 
@@ -47,11 +48,18 @@ export const getCart = async (): Promise<ApiResponse<ApiCart>> => {
   return apiClient.get(API_ENDPOINTS.CART.GET);
 };
 
-// POST /cart/items  { product_id, quantity }
+// POST /cart/items  { listing_id, quantity }. Adding the same listing again sets its
+// quantity. Refusals: 422 not_available, 422 own_listing, 409 different_seller (a cart
+// holds one seller; meta.cart_seller_id says whose).
 export const addCartItem = async (
   payload: AddCartItemPayload
 ): Promise<ApiResponse<any>> => {
   return apiClient.post(API_ENDPOINTS.CART.ADD_ITEM, payload);
+};
+
+// DELETE /cart  empties the cart (used for "Start a new cart?").
+export const clearCart = async (): Promise<ApiResponse<any>> => {
+  return apiClient.delete(API_ENDPOINTS.CART.GET);
 };
 
 // PUT /cart/items/:id  { quantity }
@@ -108,6 +116,8 @@ export interface CartLine {
   id: string;
   /** The product this line is for. */
   productId: string;
+  /** The listing this line is for (what the cart is keyed on now). */
+  listingId?: string;
   name: string;
   price: number;
   /** The listed price when an accepted offer has lowered it; otherwise undefined. */
@@ -127,6 +137,7 @@ const toLine = (raw: any, index: number): CartLine => {
   return {
     id: String(raw.id ?? raw.cart_item_id ?? index),
     productId: String(raw.product_id ?? product.id ?? raw.id ?? ''),
+    listingId: raw.listing_id !== undefined ? String(raw.listing_id) : product.offering_id !== undefined ? String(product.offering_id) : undefined,
     name: product.title || product.name || raw.title || raw.name || 'Item',
     price: unit,
     listedPrice: unit < listed ? listed : undefined,
@@ -188,6 +199,9 @@ export interface ApiOrderRecord {
   shipping_address?: { line1?: string; city?: string; country?: string; [key: string]: any } | null;
   created_at: string;
   items?: ApiOrderItem[];
+  /** The steps this person can take now, from the server (meta.next): packing,
+      dispatched, delivered, complete, cancelled. Undefined on older answers. */
+  next?: string[];
 }
 
 // GET /orders
@@ -198,8 +212,11 @@ export const getOrders = async (page = 1): Promise<ApiOrderRecord[]> => {
 
 // GET /orders/:id
 export const getOrderById = async (id: string | number): Promise<ApiOrderRecord> => {
-  const res = await apiClient.get<any>(API_ENDPOINTS.ORDERS.BY_ID(id));
-  return res.data as ApiOrderRecord;
+  const res = await apiClient.get<any>(API_ENDPOINTS.ORDERS.BY_ID(id), { raw: true });
+  const body: any = res.data ?? {};
+  const order = (body.data ?? body) as ApiOrderRecord;
+  const next = body.meta?.next;
+  return Array.isArray(next) ? { ...order, next: next.map((s: unknown) => String(s).toLowerCase()) } : order;
 };
 
 /** placed, packing, dispatched, delivered, complete, cancelled. */

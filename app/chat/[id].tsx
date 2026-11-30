@@ -35,7 +35,7 @@ import { useSelector } from 'react-redux';
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ id: string; name?: string; avatar?: string; recipientId?: string; role?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; avatar?: string; recipientId?: string; role?: string; listingId?: string }>();
   const isNewConversation = params.id === 'new';
   const [conversationId, setConversationId] = useState<string | undefined>(
     isNewConversation ? undefined : params.id
@@ -162,7 +162,7 @@ export default function ChatScreen() {
         // First message of a brand new conversation — the collection has no
         // separate "create empty conversation" call, starting one and
         // sending the first message are the same request.
-        const res = await startConversation(params.recipientId!, text);
+        const res = await startConversation(params.recipientId!, text, params.listingId || undefined);
         const newId = String((res.data as any)?.id ?? '');
         if (newId) setConversationId(newId);
         setMessages((prev) => prev.map((m) => (m.id === optimisticId ? (res.data as any) ?? m : m)));

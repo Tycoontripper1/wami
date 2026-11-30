@@ -12,7 +12,7 @@ import {
     payBooking,
     releaseMilestone,
 } from '@/services/api/bookingsService';
-import { verifyBookingPayment } from '@/services/api/paymentsService';
+import { settlePayment, verifyBookingPayment } from '@/services/api/paymentsService';
 import { cancelBooking as cancelLocalBooking } from '@/store/bookingsSlice';
 import { Ionicons } from '@/components/FlatIcon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -150,7 +150,11 @@ export default function ServiceTrackingScreen() {
     if (!booking?.payment_reference) return;
     setChecking(true);
     try {
-      await verifyBookingPayment({ booking_id: booking.id, reference: String(booking.payment_reference), gateway: String(booking.payment_gateway ?? 'paystack') }).catch(() => {});
+      // Ask a few times over about ten seconds: verify says pending until the bank answers.
+      await settlePayment(
+        () => verifyBookingPayment({ booking_id: booking.id, reference: String(booking.payment_reference), gateway: String(booking.payment_gateway ?? 'paystack') }),
+        { tries: 4, every: 3000 }
+      );
       const res = await getBookingById(bookingId);
       setBooking(res.data);
       if (normaliseStatus(res.data.status) === 'accepted') {
@@ -288,7 +292,8 @@ export default function ServiceTrackingScreen() {
   const day = when ? new Date(when) : null;
   const validDay = day && !Number.isNaN(day.getTime()) ? day : null;
   const otherName = role === 'buyer' ? booking.creative?.name ?? booking.creative_name : booking.buyer?.name ?? booking.buyer_name;
-  const canChange = ['requested', 'accepted', 'paid'].includes(status);
+  // Only the creative can move the date (the server refuses the buyer with not_your_step).
+  const canChange = role === 'creative' && ['requested', 'accepted', 'paid'].includes(status);
   const canDispute = ['paid', 'in_progress', 'completed'].includes(status);
 
 

@@ -172,20 +172,8 @@ export const API_ENDPOINTS = {
     RESPOND: (id: string | number) => `/quotes/${id}/respond`,
   },
 
-  // Wallet — NOT in the collection under this name (no un-versioned /wallet/*
-  // folder exists). Kept only because services/api/walletService.ts already
-  // targets it; the collection's real wallet endpoints are under SELLER
-  // below ("Payouts & Commission"). Ask backend which one is canonical — see
-  // docs/API-AUDIT-02… §2.3. In particular there is no documented deposit
-  // endpoint anywhere in the collection.
-  WALLET: {
-    BALANCE: '/wallet/balance',
-    TRANSACTIONS: '/wallet/transactions',
-    DEPOSIT: '/wallet/deposit',
-    WITHDRAW: '/wallet/withdraw',
-    TRANSFER: '/wallet/transfer',
-  },
-
+  // There is no buyer wallet (confirmed by the backend, 2026-11-28): only the
+  // seller's ledger below.
   // Seller wallet / payouts — "Payouts & Commission" + "Analytics & Reporting"
   // (seller-scoped part) folders. BASE_URL already supplies /v1 — see its
   // comment above; do not re-add a literal /v1/ here.

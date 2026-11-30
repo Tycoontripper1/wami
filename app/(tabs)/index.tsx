@@ -71,7 +71,7 @@ function toListings(raw: any[]): ListingData[] {
         name: p.title || p.name || 'Untitled',
         category: p.category || '',
         price: Number(p.price) || 0,
-        image: p.thumbnail_url || p.media_url || p.image || p.images?.[0] || localProductPhoto(p.id) || undefined,
+        image: p.media?.[0]?.thumb_url || p.thumbnail_url || p.media_url || p.image || p.images?.[0] || localProductPhoto(p.id) || undefined,
         stock: typeof p.stock === 'number' ? p.stock : undefined,
       });
     });

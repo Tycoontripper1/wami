@@ -63,7 +63,7 @@ const mapProduct = (p: any): ShopProduct => ({
   // returns a number — coerce either way. Confirmed live 2026-09-29.
   price: Number(p.price) || 0,
   category: p.category || '',
-  image: p.images?.[0] || p.image || p.thumbnail_url || p.media_url || localProductPhoto(p.id),
+  image: p.media?.[0]?.thumb_url || p.images?.[0] || p.image || p.media?.[0]?.thumb_url || p.thumbnail_url || p.media_url || localProductPhoto(p.id),
   rating: p.rating,
   reviews: p.reviews,
   featured: p.featured,

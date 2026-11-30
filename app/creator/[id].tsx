@@ -51,7 +51,7 @@ const toListing = (p: any): ListingData => ({
   name: p.title || p.name || 'Untitled',
   category: p.category || '',
   price: Number(p.price) || 0,
-  image: absoluteUrl(p.thumbnail_url || p.media_url),
+  image: absoluteUrl(p.media?.[0]?.thumb_url || p.thumbnail_url || p.media_url),
   stock: typeof p.stock === 'number' ? p.stock : undefined,
 });
 

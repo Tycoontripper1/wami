@@ -23,6 +23,22 @@ import { useDispatch } from 'react-redux';
 
 type ActionType = 'deactivate' | 'delete' | null;
 
+/* Deletion is refused while anything is still open. The server sends the counts
+   (meta), for example { open_orders: 1, available: 2500 }; say what to finish first. */
+function openItemsMessage(meta: any): string {
+  const n = (v: unknown) => Number(v) || 0;
+  const naira = (v: unknown) => `₦${n(v).toLocaleString()}`;
+  const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
+  const steps: string[] = [];
+  if (n(meta?.open_orders)) steps.push(`finish or cancel ${plural(n(meta.open_orders), 'open order')}`);
+  if (n(meta?.open_bookings)) steps.push(`finish or cancel ${plural(n(meta.open_bookings), 'open booking')}`);
+  if (n(meta?.pending ?? meta?.held)) steps.push(`wait for ${naira(meta.pending ?? meta.held)} that is still held to be released`);
+  if (n(meta?.available)) steps.push(`withdraw the ${naira(meta.available)} in your wallet`);
+  if (n(meta?.pending_payouts)) steps.push(`wait for ${plural(n(meta.pending_payouts), 'payout')} to be paid`);
+  if (!steps.length) return 'Your account still has open orders, bookings or money in it. Finish those first, then try again.';
+  return `Before your account can be deleted, ${steps.join(', ')}. Then try again.`;
+}
+
 export default function AccountActionsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -67,7 +83,11 @@ export default function AccountActionsScreen() {
       dispatch(signOut());
       router.replace('/(auth)/sign-in');
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Action failed. Please check your password.');
+      if (error?.code === 'account_has_open_items') {
+        Alert.alert('Not yet', openItemsMessage(error.meta));
+      } else {
+        Alert.alert('Error', error.message || 'Action failed. Please check your password.');
+      }
     } finally {
       setIsProcessing(false);
     }

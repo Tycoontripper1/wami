@@ -15,7 +15,7 @@ import {
   updateOrderStatus,
 } from '@/services/api/ordersService';
 import OrderJourney from '@/components/order/OrderJourney';
-import { verifyPayment } from '@/services/api/paymentsService';
+import { settlePayment, verifyPayment } from '@/services/api/paymentsService';
 import { formatCurrency } from '@/types/payment';
 import { Alert } from '@/components/AppAlert';
 import type { RootState } from '@/store/store';
@@ -92,6 +92,24 @@ export default function OrderDetailScreen() {
     [orderId],
   );
 
+  // While the payment is still pending, keep asking (every 5 s for about 40 s), then
+  // show the order as it stands. Leaving the screen stops it.
+  const pendingRef = order && UNPAID.includes(String(order.payment_status ?? '').toLowerCase()) ? order.payment_reference : undefined;
+  useEffect(() => {
+    if (!order || !pendingRef) return;
+    let live = true;
+    settlePayment(
+      () => verifyPayment({ order_id: order.id, reference: String(pendingRef), gateway: String(order.payment_gateway ?? 'paystack') }),
+      { tries: 8, every: 5000, live: () => live }
+    ).then((state) => {
+      if (live && state !== 'pending') void load('refresh');
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingRef]);
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -150,10 +168,20 @@ export default function OrderDetailScreen() {
   const paid = ['paid', 'success', 'successful'].includes((order.payment_status || '').toLowerCase());
   const st = (order.status || '').toLowerCase();
 
-  // The next move for this person, if there is one. The server has the last
-  // word on who may do what; a refused move comes back as a message.
+  // The next move for this person. The server lists it (meta.next); the older rule
+  // below is only a fallback for an answer that has no list.
+  const STEP: Record<string, { label: string; ask: string }> = {
+    packing: { label: 'Start packing', ask: 'Let the buyer know you are packing this order?' },
+    dispatched: { label: 'Mark as dispatched', ask: 'Mark this order as sent out for delivery?' },
+    delivered: { label: 'I received it', ask: 'Confirm your order has arrived. The seller is told, and the payment moves on to them.' },
+    complete: { label: 'Confirm and finish', ask: 'Confirm everything is as you ordered. This closes the order.' },
+  };
+  const serverNext = order.next;
   let nextMove: { to: OrderStatusValue; label: string; ask: string } | null = null;
-  if (role === 'seller' && paid) {
+  if (serverNext) {
+    const to = serverNext.find((s) => s !== 'cancelled' && STEP[s]);
+    if (to) nextMove = { to: to as OrderStatusValue, ...STEP[to] };
+  } else if (role === 'seller' && paid) {
     if (st === 'placed') nextMove = { to: 'packing', label: 'Start packing', ask: 'Let the buyer know you are packing this order?' };
     else if (st === 'packing') nextMove = { to: 'dispatched', label: 'Mark as dispatched', ask: 'Mark this order as sent out for delivery?' };
     // After dispatch the seller is done: only the buyer can say it arrived
@@ -163,12 +191,16 @@ export default function OrderDetailScreen() {
   } else if (role === 'buyer' && st === 'delivered') {
     nextMove = { to: 'complete', label: 'Confirm and finish', ask: 'Confirm everything is as you ordered. This closes the order.' };
   }
-  const canCancel = role === 'buyer' && awaitingPayment && st === 'placed';
-  // A paid order can still be called off until it leaves the seller.
-  const canCancelPaid = role === 'buyer' && paid && (st === 'placed' || st === 'packing');
+  // Either side can call an order off until it is dispatched; a paid one is refunded to the card.
+  const canCancel = serverNext ? serverNext.includes('cancelled') : role === 'buyer' && (st === 'placed' || (paid && st === 'packing'));
+  const cancelAsk = paid
+    ? role === 'buyer'
+      ? 'The seller is told, and your payment goes back to your card. That can take a few working days.'
+      : 'The buyer is told and refunded to their card. This cannot be undone.'
+    : 'This order has not been paid for. Cancel it?';
 
   const cancelPaid = () =>
-    Alert.alert('Cancel this order?', 'The seller is told straight away, and the order stops here. This cannot be undone.', [
+    Alert.alert('Cancel this order?', cancelAsk, [
       { text: 'Keep the order', style: 'cancel' },
       {
         text: 'Cancel order',
@@ -250,11 +282,6 @@ export default function OrderDetailScreen() {
             </TouchableOpacity>
           ) : null}
           {canCancel ? (
-            <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 8 }} onPress={() => move('cancelled', 'This order has not been paid for. Cancel it?', 'Cancel order', true)} disabled={moving}>
-              <Text style={{ color: '#E5533F', fontSize: 14, fontWeight: '700' }}>Cancel this order</Text>
-            </TouchableOpacity>
-          ) : null}
-          {canCancelPaid ? (
             <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 8, marginTop: 4 }} onPress={cancelPaid} disabled={moving}>
               <Text style={{ color: '#E5533F', fontSize: 14, fontWeight: '700' }}>Cancel this order</Text>
             </TouchableOpacity>

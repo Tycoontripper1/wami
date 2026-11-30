@@ -8,14 +8,12 @@ import locationReducer from './locationSlice';
 import loyaltyReducer from './loyaltySlice';
 import onboardingReducer from './onboardingSlice';
 import paymentReducer from './paymentSlice';
-import walletReducer from './walletSlice';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     onboarding: onboardingReducer,
     payment: paymentReducer,
-    wallet: walletReducer,
     creativeOnboarding: creativeOnboardingReducer,
     favorites: favoritesReducer,
     bookings: bookingsReducer,
