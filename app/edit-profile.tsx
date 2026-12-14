@@ -170,7 +170,7 @@ export default function EditProfileScreen() {
             {absoluteUrl(user?.profile_image || user?.avatar) ? (
               <Image source={{ uri: absoluteUrl(user?.profile_image || user?.avatar) }} style={styles.avatar} />
             ) : (
-              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={100} gender={genderOf((user as any)?.gender)} />
+              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={100} gender={genderOf((user as any)?.gender) ?? 'female'} />
             )}
             {isUploadingImage && (
               <View style={styles.uploadingOverlay}>

@@ -1,8 +1,7 @@
 import { Text } from '@/components/AppText';
-import Sticker from '@/components/Sticker';
 import ZigzagBackdrop from '@/components/ZigzagBackdrop';
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 
 /* The guest's welcome card: one bright colour with wide zigzag bands in a lighter tone
@@ -22,7 +21,7 @@ export default function HomeHero({ onExplore, width }: { onExplore: () => void; 
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <ZigzagBackdrop width={width} height={HEIGHT} band={BAND} />
         <View style={styles.disc} />
-        <Sticker name="bag" size={140} style={styles.drawing} />
+        <Image source={require('@/assets/icons/orders.png')} style={[{ width: 140, height: 140 }, styles.drawing]} />
       </View>
 
       <View style={styles.words}>

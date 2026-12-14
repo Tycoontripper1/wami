@@ -1,3 +1,4 @@
+import { STEP_ART } from '@/constants/StepArt';
 import PullRefresh from '@/components/PullRefresh';
 import { extractList } from '@/utils/extractList';
 import EmptyState from '@/components/EmptyState';
@@ -10,11 +11,11 @@ import {
     markNotificationRead,
 } from '@/services/api/notificationsService';
 import { Ionicons } from '@/components/FlatIcon';
-import StepIcon from '@/components/order/StepIcon';
 import { noticeFromNotification, timeAgo } from '@/utils/stepNotices';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Image,
   FlatList,
   StatusBar,
   StyleSheet,
@@ -95,8 +96,8 @@ export default function NotificationsScreen() {
         onPress={() => handlePressNotification(item)}
         activeOpacity={0.8}
       >
-        <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: read ? (isDark ? '#16313a' : '#D9F7FB') : Colors.light.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <StepIcon kind={notice.kind} size={24} ink={read ? Colors.light.primary : '#0F1419'} soft={read ? '#6FDCEC' : '#FFFFFF'} cut={read ? (isDark ? '#16313a' : '#D9F7FB') : Colors.light.primary} />
+        <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: isDark ? '#0F2F36' : '#E8FAFC', alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={STEP_ART[notice.kind]} style={{ width: 30, height: 30 }} />
           {!read && <View style={[styles.unreadDot, { position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: 6, marginTop: 0, backgroundColor: '#FFB300', borderWidth: 2, borderColor: tc.card }]} />}
         </View>
         <View style={{ flex: 1 }}>

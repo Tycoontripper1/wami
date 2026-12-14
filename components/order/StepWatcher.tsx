@@ -1,3 +1,4 @@
+import { STEP_ART } from '@/constants/StepArt';
 import { Text } from '@/components/AppText';
 import Colors from '@/constants/Colors';
 import { ApiBooking, bookingRole, getAllMyBookings, normaliseStatus } from '@/services/api/bookingsService';
@@ -10,10 +11,9 @@ import { StepNotice, bookingKind, noticeFromNotification, orderKind } from '@/ut
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Image, Animated, AppState, Easing, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
-import StepIcon from './StepIcon';
 
 /* Step-change notices while the app is open.
 
@@ -224,7 +224,7 @@ function Banner() {
         style={styles.card}
       >
         <View style={styles.tile}>
-          <StepIcon kind={notice.kind} size={24} ink="#0F1419" soft="#FFFFFF" cut={Colors.light.primary} />
+          <Image source={STEP_ART[notice.kind]} style={{ width: 32, height: 32 }} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
   },
-  tile: { width: 42, height: 42, borderRadius: 13, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#E8FAFC', alignItems: 'center', justifyContent: 'center' },
   title: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   body: { color: '#B8C0C8', fontSize: 13, lineHeight: 18, marginTop: 1 },
 });

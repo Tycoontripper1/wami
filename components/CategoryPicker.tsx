@@ -1,8 +1,9 @@
+import { categoryArt } from '@/constants/IconArt';
 import { Text } from '@/components/AppText';
 import Colors from '@/constants/Colors';
 import { ApiCategory, FALLBACK_CATEGORIES, getCategories } from '@/services/api/categoriesService';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
 
 /** Pick one category from the list Wami keeps, instead of typing your own. */
 export default function CategoryPicker({
@@ -51,10 +52,8 @@ export default function CategoryPicker({
               ]}
               accessibilityState={{ selected: active }}
             >
-              <Text style={[styles.chipText, { color: active ? '#0F1419' : t.text }]}>
-                {c.icon ? `${c.icon} ` : ''}
-                {c.name}
-              </Text>
+              <Image source={categoryArt(c.name)} style={styles.chipArt} />
+              <Text style={[styles.chipText, { color: active ? '#0F1419' : t.text }]}>{c.name}</Text>
             </TouchableOpacity>
           );
         })}
@@ -67,6 +66,7 @@ const styles = StyleSheet.create({
   wrap: { marginBottom: 20 },
   label: { fontSize: 13, fontWeight: '600', marginBottom: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  chipArt: { width: 20, height: 20 },
   chipText: { fontSize: 14, fontWeight: '600' },
 });

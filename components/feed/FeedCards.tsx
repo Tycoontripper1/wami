@@ -1,7 +1,7 @@
+import { categoryArt, ICON_ART } from '@/constants/IconArt';
 import { Text } from '@/components/AppText';
 import AvatarFallback from '@/components/AvatarFallback';
 import AnimatedHeart from '@/components/AnimatedHeart';
-import Sticker from '@/components/Sticker';
 import ZigzagBackdrop from '@/components/ZigzagBackdrop';
 import { Ionicons } from '@/components/FlatIcon';
 import type { CreativeData } from '@/components/SwipeableCardStack';
@@ -34,6 +34,9 @@ function useTone() {
   };
 }
 
+// the market stall is the drawing for anything without a kind of its own
+const STALL_ART = categoryArt('');
+
 /* ── From Wami ──────────────────────────────────────────────────────────── */
 
 export function WamiFeedCard({
@@ -53,7 +56,7 @@ export function WamiFeedCard({
   return (
     <View style={[styles.wami, { backgroundColor: bg }]}>
       <ZigzagBackdrop width={width - 32} height={220} band={band} />
-      <Sticker name={isTip ? 'stall' : 'map'} size={96} style={styles.wamiArt} />
+      <Image source={isTip ? STALL_ART : ICON_ART.map} style={[{ width: 96, height: 96 }, styles.wamiArt]} />
       <TouchableOpacity style={styles.dismiss} onPress={onDismiss} accessibilityLabel="Dismiss" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
         <Ionicons name="close" size={18} color={INK} />
       </TouchableOpacity>
@@ -255,7 +258,7 @@ export function ListingFeedCard({ item, onOpen }: { item: ListingData; onOpen: (
         <Image source={{ uri: item.image }} style={styles.listingThumb} />
       ) : (
         <View style={[styles.listingThumb, styles.photoEmpty, { backgroundColor: t.tile }]}>
-          <Sticker name="bag" size={64} />
+          <Image source={require('@/assets/icons/orders.png')} style={{ width: 64, height: 64 }} />
         </View>
       )}
       <View style={{ flex: 1 }}>

@@ -4,7 +4,7 @@ import Colors from '@/constants/Colors';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 import { STEP_ART } from '@/constants/StepArt';
-import type { StepKind } from './StepIcon';
+import type { StepKind } from '@/constants/StepArt';
 
 /* A path of stages drawn as a route down the side, shared by orders and bookings.
    Each stage has its own drawing:

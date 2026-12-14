@@ -1,9 +1,10 @@
+import { categoryArt } from '@/constants/IconArt';
 import { Text } from '@/components/AppText';
 import { Ionicons } from '@/components/FlatIcon';
 import Colors from '@/constants/Colors';
 import { useCategories } from '@/hooks/useCategories';
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Filters for the Home feed. Categories live here, one tap away, instead of taking a row of the screen. */
@@ -61,10 +62,8 @@ export default function FilterSheet({
                     style={[styles.chip, { backgroundColor: active ? Colors.light.primary : t.chip, borderColor: active ? Colors.light.primary : t.border }]}
                     accessibilityState={{ selected: active }}
                   >
-                    <Text style={[styles.chipText, { color: active ? '#0F1419' : t.text }]}>
-                      {c.icon ? `${c.icon} ` : ''}
-                      {c.name}
-                    </Text>
+                    <Image source={categoryArt(c.name)} style={styles.chipArt} />
+                    <Text style={[styles.chipText, { color: active ? '#0F1419' : t.text }]}>{c.name}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -106,7 +105,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
-  chip: { paddingHorizontal: 14, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  chipArt: { width: 20, height: 20 },
   chipText: { fontSize: 14, fontWeight: '600' },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 16 },
   clear: { height: 48, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' },

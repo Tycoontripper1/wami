@@ -1,4 +1,4 @@
-import type { StepKind } from '@/components/order/StepIcon';
+import type { StepKind } from '@/constants/StepArt';
 import { ApiBooking, bookingRole, normaliseStatus } from '@/services/api/bookingsService';
 import { ApiOrderRecord, orderRole } from '@/services/api/ordersService';
 

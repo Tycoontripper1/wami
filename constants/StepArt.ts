@@ -1,4 +1,5 @@
-import type { StepKind } from '@/components/order/StepIcon';
+/* calendar: a booking asked   bubble: agreed   clock: the work under way */
+export type StepKind = 'receipt' | 'coins' | 'box' | 'van' | 'house' | 'medal' | 'calendar' | 'bubble' | 'clock' | 'chat';
 
 /* The stages of an order or a booking, drawn in the same style as the other icons. */
 export const STEP_ART: Record<StepKind, number> = {

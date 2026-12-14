@@ -1,3 +1,4 @@
+import { categoryArt } from '@/constants/IconArt';
 import PullRefresh from '@/components/PullRefresh';
 import { absoluteUrl } from '@/utils/mediaUrl';
 import { genderOf } from '@/constants/Avatars';
@@ -216,7 +217,7 @@ export default function ProfileScreen() {
             {absoluteUrl(user?.profile_image || user?.avatar) ? (
               <Image source={{ uri: absoluteUrl(user?.profile_image || user?.avatar) }} style={styles.avatar} />
             ) : (
-              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={70} gender={genderOf((user as any)?.gender)} />
+              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={70} gender={genderOf((user as any)?.gender) ?? 'female'} />
             )}
             <TouchableOpacity style={styles.editAvatarButton} onPress={() => router.push('/edit-profile')}>
               <Ionicons name="camera" size={16} color="#0F1419" />
@@ -260,7 +261,7 @@ export default function ProfileScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
               {user.categories.map((cat: any) => (
                 <View key={cat.id} style={[styles.categoryBadge, { backgroundColor: Colors.light.primary + '20' }]}>
-                  <Text style={styles.categoryIcon}>{cat.icon}</Text>
+                  <Image source={categoryArt(cat.name)} style={styles.categoryIcon} />
                   <Text style={[styles.categoryName, { color: Colors.light.primary }]}>{cat.name}</Text>
                 </View>
               ))}
@@ -496,7 +497,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   categoryIcon: {
-    fontSize: 14,
+    width: 18,
+    height: 18,
+    marginRight: 6,
   },
   categoryName: {
     fontSize: 13,

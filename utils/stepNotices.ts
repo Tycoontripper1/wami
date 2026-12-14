@@ -1,4 +1,4 @@
-import type { StepKind } from '@/components/order/StepIcon';
+import type { StepKind } from '@/constants/StepArt';
 import type { ApiNotification } from '@/services/api/notificationsService';
 
 /* How a step change reads as a notice: its drawing, a title, a line of detail and

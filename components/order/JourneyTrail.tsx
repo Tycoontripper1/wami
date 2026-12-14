@@ -1,6 +1,6 @@
 import { STEP_ART } from '@/constants/StepArt';
 import Colors from '@/constants/Colors';
-import type { StepKind } from '@/components/order/StepIcon';
+import type { StepKind } from '@/constants/StepArt';
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 

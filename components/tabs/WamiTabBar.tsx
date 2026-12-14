@@ -65,7 +65,7 @@ function Item({ name, focused, still, isDark, onPress }: { name: string; focused
             {photo ? (
               <Image source={{ uri: photo }} style={styles.photo} />
             ) : (
-              <AvatarFallback seed={user?.id ?? user?.email ?? 'guest'} size={24} gender={genderOf((user as any)?.gender)} />
+              <AvatarFallback seed={user?.id ?? user?.email ?? 'guest'} size={24} gender={genderOf((user as any)?.gender) ?? 'female'} />
             )}
           </View>
         )}

@@ -2,7 +2,7 @@ import Colors from '@/constants/Colors';
 import { Ionicons } from '@/components/FlatIcon';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { StatusBar, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { Image, StatusBar, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,7 +31,7 @@ export default function CreativeCompleteScreen() {
 
       <View style={[styles.content, { paddingTop: insets.top + 60 }]}>
         <View style={styles.iconContainer}>
-          <Text style={styles.emoji}>🎉</Text>
+          <Image source={require('@/assets/steps/medal.png')} style={styles.medal} />
         </View>
 
         <Text style={[styles.title, { color: themeColors.text }]}>You are all set!</Text>
@@ -63,9 +63,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     marginBottom: 30,
   },
-  emoji: {
-    fontSize: 80,
-  },
+  medal: { width: 96, height: 96, marginBottom: 12 },
   title: {
     fontSize: 32,
     fontWeight: '700',

@@ -1,5 +1,3 @@
-import Sticker from '@/components/Sticker';
-import type { StickerName } from '@/constants/Stickers';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import WamiTabBar from '@/components/tabs/WamiTabBar';
@@ -7,12 +5,12 @@ import { Ionicons } from '@/components/FlatIcon';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { Tabs, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const POST_OPTIONS: { key: string; label: string; sticker: StickerName; route: string }[] = [
-  { key: 'service', label: 'Add a Service', sticker: 'scissors', route: '/add-service' },
-  { key: 'product', label: 'List a Product', sticker: 'bag', route: '/(tabs)/sell' },
+const POST_OPTIONS: { key: string; label: string; art: number; route: string }[] = [
+  { key: 'service', label: 'Add a Service', art: require('@/assets/icons/cat-tools.png'), route: '/add-service' },
+  { key: 'product', label: 'List a Product', art: require('@/assets/icons/products.png'), route: '/(tabs)/sell' },
 ];
 
 function PostOptionsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -43,7 +41,7 @@ function PostOptionsModal({ visible, onClose }: { visible: boolean; onClose: () 
               style={[modalStyles.option, { borderColor: isDark ? '#2C2C2E' : '#E5E7EB' }]}
               onPress={() => handleSelect(opt.route)}
             >
-              <Sticker name={opt.sticker} size={46} />
+              <Image source={opt.art} style={{ width: 46, height: 46 }} />
               <Text style={[modalStyles.optionLabel, { color: isDark ? '#fff' : '#0F1419' }]}>{opt.label}</Text>
               <Ionicons name="chevron-forward" size={18} color={isDark ? '#8E8E93' : '#6B7280'} />
             </TouchableOpacity>
