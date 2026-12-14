@@ -32,6 +32,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GuestPrompt from '@/components/GuestPrompt';
 import { useDispatch, useSelector } from 'react-redux';
 
+/* The profile screen's own drawings, one per row. */
+const ICONS = {
+  'edit-profile': require('@/assets/icons/edit-profile.png'),
+  'wallet': require('@/assets/icons/wallet.png'),
+  'products': require('@/assets/icons/products.png'),
+  'availability': require('@/assets/icons/availability.png'),
+  'instagram': require('@/assets/icons/instagram.png'),
+  'orders': require('@/assets/icons/orders.png'),
+  'bookings': require('@/assets/icons/bookings.png'),
+  'saved': require('@/assets/icons/saved.png'),
+  'addresses': require('@/assets/icons/addresses.png'),
+  'notifications': require('@/assets/icons/notifications.png'),
+  'location': require('@/assets/icons/location.png'),
+  'privacy': require('@/assets/icons/privacy.png'),
+  'help': require('@/assets/icons/help.png'),
+  'about': require('@/assets/icons/about.png'),
+  'creative': require('@/assets/icons/creative.png'),
+  'logout': require('@/assets/icons/logout.png'),
+};
+
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -103,39 +123,39 @@ export default function ProfileScreen() {
     {
       title: 'Account',
       items: [
-        { icon: 'person', label: 'Edit Profile', route: '/edit-profile' },
-        { icon: 'wallet', label: 'Wallet', route: '/wallet' },
-        { icon: 'basket', label: 'My Products', route: '/my-products' },
-        { icon: 'calendar', label: 'Manage Availability', route: '/creative-dashboard' },
+        { art: ICONS['edit-profile'], label: 'Edit Profile', route: '/edit-profile' },
+        { art: ICONS['wallet'], label: 'Wallet', route: '/wallet' },
+        { art: ICONS['products'], label: 'My Products', route: '/my-products' },
+        { art: ICONS['availability'], label: 'Manage Availability', route: '/creative-dashboard' },
         // Hidden in release builds until INSTAGRAM_IMPORT_ENABLED (the backend's
         // redirect address is not fixed yet); always available while developing.
         ...(INSTAGRAM_IMPORT_ENABLED || __DEV__
-          ? [{ icon: 'logo-instagram', label: 'Instagram', route: '/connect-instagram?from=profile' }]
+          ? [{ art: ICONS['instagram'], label: 'Instagram', route: '/connect-instagram?from=profile' }]
           : []),
       ],
     },
     {
       title: 'Activity',
       items: [
-        { icon: 'bag', label: 'My Orders', route: '/orders' },
-        { icon: 'time', label: 'Booking History', route: '/booking-history' },
-        { icon: 'bookmark', label: 'Saved', route: '/favourites' },
-        { icon: 'location', label: 'Saved Addresses', route: '/addresses' },
+        { art: ICONS['orders'], label: 'My Orders', route: '/orders' },
+        { art: ICONS['bookings'], label: 'Booking History', route: '/booking-history' },
+        { art: ICONS['saved'], label: 'Saved', route: '/favourites' },
+        { art: ICONS['addresses'], label: 'Saved Addresses', route: '/addresses' },
       ],
     },
     {
       title: 'Preferences',
       items: [
-        { icon: 'notifications', label: 'Notifications', route: '/notification-settings' },
-        { icon: 'location', label: 'Location Services', route: '/privacy' },
+        { art: ICONS['notifications'], label: 'Notifications', route: '/notification-settings' },
+        { art: ICONS['location'], label: 'Location Services', route: '/privacy' },
       ],
     },
     {
       title: 'Support',
       items: [
-        { icon: 'shield-checkmark', label: 'Privacy & Security', route: '/privacy' },
-        { icon: 'help-circle', label: 'Help & Support', route: '/support' },
-        { icon: 'information-circle', label: 'About', route: '/about' },
+        { art: ICONS['privacy'], label: 'Privacy & Security', route: '/privacy' },
+        { art: ICONS['help'], label: 'Help & Support', route: '/support' },
+        { art: ICONS['about'], label: 'About', route: '/about' },
       ],
     },
   ];
@@ -243,7 +263,7 @@ export default function ProfileScreen() {
           >
             <View style={styles.becomeCreativeContent}>
               <View style={styles.becomeCreativeIcon}>
-                <Ionicons name="color-palette" size={24} color="#0F1419" />
+                <Image source={ICONS.creative} style={styles.menuArt} />
               </View>
               <View style={styles.becomeCreativeText}>
                 <Text style={styles.becomeCreativeTitle}>Become a Creative</Text>
@@ -285,10 +305,7 @@ export default function ProfileScreen() {
                   disabled={item.toggle}
                 >
                   <View style={styles.menuLeft}>
-                    {/* Every icon wears the brand pair: blue with an orange face. */}
-                    <View style={styles.menuIcon}>
-                      <Ionicons name={item.icon as any} size={26} color={Colors.light.primary} accent="#FFA000" />
-                    </View>
+                    <Image source={item.art} style={styles.menuArt} />
                     <Text style={[styles.menuLabel, { color: themeColors.text }]}>{item.label}</Text>
                   </View>
                   {item.toggle ? (
@@ -309,7 +326,7 @@ export default function ProfileScreen() {
 
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutButton} onPress={() => setShowLogout(true)}>
-          <Ionicons name="log-out" size={22} color="#FF3B30" />
+          <Image source={ICONS.logout} style={styles.logoutArt} />
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
@@ -357,6 +374,14 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  menuArt: {
+    width: 34,
+    height: 34,
+  },
+  logoutArt: {
+    width: 28,
+    height: 28,
+  },
   container: {
     flex: 1,
   },

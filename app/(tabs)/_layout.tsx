@@ -1,135 +1,8 @@
-// import { useColorScheme } from '@/components/useColorScheme';
-// import { Ionicons } from '@expo/vector-icons';
-// import { Tabs } from 'expo-router';
-// import React from 'react';
-// import { StyleSheet, View } from 'react-native';
-
-// export default function TabLayout() {
-//   const colorScheme = useColorScheme();
-//   const isDark = colorScheme === 'dark';
-
-//   return (
-//     <Tabs
-//       screenOptions={{
-//         tabBarActiveTintColor: '#ffff', // Bright cyan/teal for active icon
-//         tabBarInactiveTintColor: '#94A3B8', // Muted gray-slate for inactive
-//         tabBarShowLabel: false, // No text labels - pure icon bar
-//         tabBarStyle: {
-//           // Floating pill exactly like the image
-//           position: 'absolute',
-//           bottom: 20,
-//           left: 16,
-//           right: 16,
-//           height: 70,
-//           borderRadius: 40,
-//           backgroundColor: isDark ? '#1A1A1A' : '#E0F7FA', // Soft teal/cyan tint
-//           borderTopWidth: 0,
-//           flexDirection: 'row',
-//           alignItems: 'center',
-//           justifyContent: 'space-between',
-//           paddingHorizontal: 4,
-//         },
-//         headerShown: false,
-//       }}
-//     >
-//       <Tabs.Screen
-//         name="index"
-//         options={{
-//           title: 'Home',
-//           tabBarIcon: ({ color, focused }) => (
-//             <View style={focused ? styles.activeTabIndicator : null}>
-//               <Ionicons 
-//                 name={focused ? 'home' : 'home-outline'} 
-//                 size={26} 
-//                 color={color} 
-//               />
-//             </View>
-//           ),
-//         }}
-//       />
-//       <Tabs.Screen
-//         name="discover"
-//         options={{
-//           title: 'Discover',
-//           tabBarIcon: ({ color, focused }) => (
-//             <View style={focused ? styles.activeTabIndicator : null}>
-//               <Ionicons 
-//                 name={focused ? 'search' : 'search-outline'} 
-//                 size={21} 
-//                 color={color} 
-//               />
-//             </View>
-//           ),
-//         }}
-//       />
-//       <Tabs.Screen
-//         name="sell"
-//         options={{
-//           title: 'Sell',
-//           tabBarIcon: ({ color, focused }) => (
-//             <View style={focused ? styles.activeTabIndicator : null}>
-//               <Ionicons 
-//                 name={focused ? 'add-circle' : 'add-circle-outline'} 
-//                 size={21} 
-//                 color={color} 
-//               />
-//             </View>
-//           ),
-//         }}
-//       />
-//       <Tabs.Screen
-//         name="messages"
-//         options={{
-//           title: 'Messages',
-//           tabBarIcon: ({ color, focused }) => (
-//             <View style={focused ? styles.activeTabIndicator : null}>
-//               <Ionicons 
-//                 name={focused ? 'chatbubble' : 'chatbubble-outline'} 
-//                 size={21} 
-//                 color={color} 
-//               />
-//             </View>
-//           ),
-//         }}
-//       />
-//       <Tabs.Screen
-//         name="profile"
-//         options={{
-//           title: 'Profile',
-//           tabBarIcon: ({ color, focused }) => (
-//             <View style={focused ? styles.activeTabIndicator : null}>
-//               <Ionicons 
-//                 name={focused ? 'person' : 'person-outline'} 
-//                 size={21} 
-//                 color={color} 
-//               />
-//             </View>
-//           ),
-//         }}
-//       />
-// //       <Tabs.Screen name="two" options={{ href: null }} />
-//     </Tabs>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   activeTabIndicator: {
-//     // Subtle background like in the image (very light teal circle)
-//     backgroundColor: '#00BCD4', // 20% opacity teal
-//     padding: 8,
-//     paddingHorizontal: 16,
-//     borderRadius: 30,
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//   },
-// });
-
-import FlatTabIcon, { TabIconName } from '@/components/FlatTabIcon';
 import Sticker from '@/components/Sticker';
 import type { StickerName } from '@/constants/Stickers';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
-import { Illo } from '@/constants/Illustration';
+import WamiTabBar from '@/components/tabs/WamiTabBar';
 import { Ionicons } from '@/components/FlatIcon';
 import { useAuthGate } from '@/hooks/useAuthGate';
 import { Tabs, useRouter } from 'expo-router';
@@ -193,165 +66,29 @@ const modalStyles = StyleSheet.create({
   optionLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
 });
 
-type TabIconProps = {
-  focused: boolean;
-  icon: TabIconName;
-  label: string;
-};
-
-function TabItem({ focused, icon, label }: TabIconProps) {
-  // Post is an action rather than a screen, so it never shows a "selected" pill.
-  const selected = focused && icon !== 'post';
-  return (
-    <View style={styles.tabItemWrapper}>
-      <View style={[styles.iconWrap, selected && styles.iconWrapActive]}>
-        <FlatTabIcon name={icon} focused={focused} />
-      </View>
-      <Text style={[styles.label, selected && styles.labelActive]}>{label}</Text>
-    </View>
-  );
-}
-
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
   const [showPostModal, setShowPostModal] = useState(false);
   const { gate } = useAuthGate();
 
   return (
     <>
-    <Tabs
-      screenOptions={{
-        tabBarShowLabel: false,
-        tabBarStyle: {
-          position: 'absolute',
-          bottom: 20,
-          marginHorizontal: 16,
-          height: 72,
-          borderRadius: 50,
-          backgroundColor: Illo.tealNight,
-          borderTopWidth: 0,
-          elevation: 0,
-          shadowColor: Illo.tealDeep,
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.18,
-          shadowRadius: 20,
-          paddingBottom: 0,
-          paddingTop: 0,
-          paddingHorizontal: 8,
-          
-        },
-        tabBarItemStyle: {
-          height: 72,
-          paddingVertical: 0,
-          flex: 1,
-          minWidth: 0,
-        
-        },
-        headerShown: false,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabItem focused={focused} icon="home" label="Home" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="discover"
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabItem focused={focused} icon="shop" label="Shop" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="sell"
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabItem focused={showPostModal} icon="post" label="Post" />
-          ),
-        }}
-        listeners={() => ({
-          tabPress: (e) => {
-            e.preventDefault();
-            gate('Create an account to list what you make.', () => setShowPostModal(true));
-          },
-        })}
-      />
-      <Tabs.Screen
-        name="messages"
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabItem focused={focused} icon="chats" label="Chats" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabItem focused={focused} icon="profile" label="Profile" />
-          ),
-        }}
-      />
-      <Tabs.Screen name="two" options={{ href: null }} />
-    </Tabs>
-    <PostOptionsModal visible={showPostModal} onClose={() => setShowPostModal(false)} />
+      <Tabs tabBar={(props) => <WamiTabBar {...props} postOpen={showPostModal} />} screenOptions={{ headerShown: false }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="discover" />
+        <Tabs.Screen
+          name="sell"
+          listeners={() => ({
+            tabPress: (e) => {
+              e.preventDefault();
+              gate('Create an account to list what you make.', () => setShowPostModal(true));
+            },
+          })}
+        />
+        <Tabs.Screen name="messages" />
+        <Tabs.Screen name="profile" />
+        <Tabs.Screen name="two" options={{ href: null }} />
+      </Tabs>
+      <PostOptionsModal visible={showPostModal} onClose={() => setShowPostModal(false)} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  tabItemWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    gap: 3,
-    paddingTop: 4,
-    width: '100%',
-    // backgroundColor: '#000000',
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    zIndex: 100,
-    paddingBottom: 0,
-    top: 15,
-  
-  },
-  iconWrap: {
-    width: 40,
-    height: 34,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconWrapActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    width: 52,
-    height: 38,
-    borderRadius: 22,
-  },
-  label: {
-    fontSize: 10,
-    fontWeight: '500',
-    color: '#ffff',
-    letterSpacing: 0,
-    textAlign: 'center',
-    flexShrink: 1,
-    position: 'absolute',
-    bottom: -25,
-    left: 0,
-    right: 0,
-    zIndex: 500,
-    paddingBottom: 0,
-  
-  },
-  labelActive: {
-    color: Illo.amber,
-    fontWeight: '700',
-  },
-});
