@@ -5,7 +5,8 @@ import { CreativeData } from '@/components/SwipeableCardStack';
 import { useFavorites } from '@/hooks/useFavorites';
 import { SkeletonCard } from '@/components/Skeleton';
 import Colors from '@/constants/Colors';
-import { ApiCategory, FALLBACK_CATEGORIES, getCategories } from '@/services/api/categoriesService';
+import CategoryRow from '@/components/home/CategoryRow';
+import { categoryArt } from '@/constants/IconArt';
 import { getProducts } from '@/services/api/productsService';
 import { Ionicons } from '@/components/FlatIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -104,7 +105,7 @@ const ProductCard = React.memo(function ProductCard({
           <Image source={{ uri: product.image }} style={styles.cardImage} resizeMode="cover" />
         ) : (
           <View style={[styles.cardImage, styles.cardImagePlaceholder, { backgroundColor: tc.border }]}>
-            <Ionicons name="image-outline" size={28} color={tc.sub} />
+            <Image source={categoryArt(product.category || product.name)} style={styles.placeholderArt} />
           </View>
         )}
 
@@ -162,11 +163,6 @@ export default function DiscoverScreen() {
   const [products, setProducts] = useState<ShopProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [categories, setCategories] = useState<ApiCategory[]>(FALLBACK_CATEGORIES);
-
-  useEffect(() => {
-    getCategories().then(setCategories);
-  }, []);
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
 
   const themeColors = {
@@ -246,7 +242,7 @@ export default function DiscoverScreen() {
               Discover products from creatives near you
             </Text>
           </View>
-          <CartButton color={themeColors.text} />
+          <CartButton />
         </View>
 
         {/* Search entry point */}
@@ -259,29 +255,8 @@ export default function DiscoverScreen() {
           <Text style={[styles.searchPlaceholder, { color: themeColors.subText }]}>Search products...</Text>
         </TouchableOpacity>
 
-        {/* Categories */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoriesRow}
-        >
-          {categories.map((cat) => (
-            <TouchableOpacity
-              key={cat.id}
-              style={styles.categoryItem}
-              onPress={() => goToListing({ category: cat.name })}
-            >
-              <View style={[styles.categoryCircle, { backgroundColor: themeColors.inputBg }]}>
-                {cat.icon ? (
-                  <Text style={{ fontSize: 22 }}>{cat.icon}</Text>
-                ) : (
-                  <Ionicons name="bag" size={22} color={Colors.light.primary} />
-                )}
-              </View>
-              <Text style={[styles.categoryLabel, { color: themeColors.text }]}>{cat.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {/* Categories, drawn the same way as on Home */}
+        <CategoryRow active={null} onPick={(name) => name && goToListing({ category: name })} />
 
         {isLoading ? (
           <>
@@ -383,17 +358,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 11,
     borderRadius: 10,
-    marginBottom: 20,
+    marginBottom: 16,
     gap: 10,
   },
   searchPlaceholder: { fontSize: 15 },
-  categoriesRow: { gap: 18, paddingBottom: 24 },
-  categoryItem: { alignItems: 'center', width: 68 },
-  categoryCircle: {
-    width: 56, height: 56, borderRadius: 28,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 6,
-  },
-  categoryLabel: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  placeholderArt: { width: 56, height: 56 },
   section: { marginBottom: 28 },
   sectionHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14,

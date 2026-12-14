@@ -331,7 +331,7 @@ export default function ProductDetailScreen() {
             <Ionicons name="arrow-back" size={24} color={themeColors.text} />
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            <CartButton color={themeColors.text} />
+            <CartButton />
             <TouchableOpacity style={[styles.headerButton, { alignItems: 'flex-end' }]}>
               <Ionicons name="share-outline" size={24} color={themeColors.text} />
             </TouchableOpacity>

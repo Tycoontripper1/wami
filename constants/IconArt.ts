@@ -6,6 +6,7 @@ export const ICON_ART = {
   locate: require('@/assets/icons/locate.png'),
   city: require('@/assets/icons/city.png'),
   notifications: require('@/assets/icons/notifications.png'),
+  cart: require('@/assets/icons/cart.png'),
 } as const;
 
 const CATEGORY: Array<[RegExp, number]> = [
