@@ -1,4 +1,4 @@
-import Sticker from '@/components/Sticker';
+import MazeBackdrop from '@/components/MazeBackdrop';
 import PullRefresh from '@/components/PullRefresh';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import { extractList } from '@/utils/extractList';
@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   ActivityIndicator,
   Dimensions,
   Modal,
@@ -49,6 +50,8 @@ interface Transaction {
   date: string;
   status: 'success' | 'pending' | 'failed';
 }
+
+const WALLET_ART = require('@/assets/illustrations/wallet-hand.png');
 
 export default function WalletScreen() {
   const insets = useSafeAreaInsets();
@@ -182,6 +185,7 @@ export default function WalletScreen() {
 
         {/* Balance */}
         <View style={styles.balanceBox}>
+          <MazeBackdrop base="#FFB300" band="#FFA000" />
           <View style={styles.balanceTop}>
             <View style={{ flex: 1 }}>
               <TouchableOpacity style={styles.balanceLabelRow} onPress={() => setShowBalance(!showBalance)} accessibilityLabel={showBalance ? 'Hide balance' : 'Show balance'}>
@@ -195,7 +199,8 @@ export default function WalletScreen() {
                 </Text>
               ) : null}
             </View>
-            <Sticker name="wallet" size={104} />
+            {/* the sleeve runs off the edge of the card */}
+            <Image source={WALLET_ART} style={styles.walletArt} resizeMode="contain" />
           </View>
           <TouchableOpacity
             style={[styles.withdrawBtn, balance <= 0 && { opacity: 0.5 }]}
@@ -479,7 +484,8 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 26, fontWeight: '800' },
   simpleHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   // Brand orange in both light and dark mode, with the teal coins against it and dark text on top.
-  balanceBox: { borderRadius: 20, padding: 18, backgroundColor: '#FFA000' },
+  balanceBox: { borderRadius: 20, padding: 18, backgroundColor: '#FFB300', overflow: 'hidden' },
+  walletArt: { width: 132, height: 130, marginRight: -18 },
   balanceTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   balanceLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   balanceLabelText: { fontSize: 14, fontWeight: '600', color: 'rgba(15,20,25,0.72)' },
