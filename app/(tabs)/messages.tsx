@@ -138,9 +138,8 @@ export default function MessagesScreen() {
     background: isDark ? '#000' : '#fff',
     text: isDark ? '#fff' : '#0F1419',
     subText: isDark ? '#9AA5AD' : '#5E6670',
-    card: isDark ? '#151515' : '#fff',
+    card: isDark ? '#17191B' : '#fff',
     chip: isDark ? '#1A1A1A' : '#F5F7F8',
-    border: isDark ? '#262626' : '#E6EAED',
     unread: isDark ? '#0F2F36' : '#E8FAFC',
   };
 
@@ -170,7 +169,7 @@ export default function MessagesScreen() {
     return (
       <TouchableOpacity
         activeOpacity={0.85}
-        style={[styles.card, { backgroundColor: unread > 0 ? themeColors.unread : themeColors.card, borderColor: unread > 0 ? Colors.light.primary : themeColors.border }]}
+        style={[styles.card, { backgroundColor: unread > 0 ? themeColors.unread : themeColors.card }]}
         onPress={() =>
           router.push({
             pathname: '/chat/[id]',
@@ -178,11 +177,14 @@ export default function MessagesScreen() {
           } as any)
         }
       >
-        {avatar ? (
-          <Image source={{ uri: avatar }} style={styles.avatar} resizeMode="cover" />
-        ) : (
-          <AvatarFallback seed={displayName(item) || item.id} size={56} />
-        )}
+        {/* a teal ring round the face marks a chat that is waiting for you */}
+        <View style={[styles.face, unread > 0 && styles.faceUnread]}>
+          {avatar ? (
+            <Image source={{ uri: avatar }} style={styles.avatar} resizeMode="cover" />
+          ) : (
+            <AvatarFallback seed={displayName(item) || item.id} size={56} />
+          )}
+        </View>
         <View style={styles.info}>
           <View style={styles.line}>
             <Text style={[styles.name, { color: themeColors.text }]} numberOfLines={1}>
@@ -325,7 +327,9 @@ const styles = StyleSheet.create({
   filterText: { fontSize: 14, fontWeight: '700' },
 
   listContainer: { paddingHorizontal: 16, paddingTop: 2 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 12 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 12, shadowColor: '#0F1419', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  face: { padding: 2, borderRadius: 32, borderWidth: 2, borderColor: 'transparent' },
+  faceUnread: { borderColor: Colors.light.primary },
   avatar: { width: 56, height: 56, borderRadius: 28 },
   info: { flex: 1, gap: 3 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },

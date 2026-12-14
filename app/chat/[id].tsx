@@ -249,7 +249,7 @@ export default function ChatScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top, borderBottomColor: themeColors.border }]}>
+      <View style={[styles.header, styles.headerShadow, { paddingTop: insets.top, backgroundColor: themeColors.background }]}>
         <TouchableOpacity onPress={() => router.back()} style={[styles.backButton, { backgroundColor: themeColors.inputBg }]} accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={22} color={themeColors.text} />
         </TouchableOpacity>
@@ -303,11 +303,11 @@ export default function ChatScreen() {
       <View
         style={[
           styles.inputContainer,
+          styles.inputShadow,
           {
             paddingBottom: Platform.OS === 'ios' ? (keyboardHeight > 0 ? 10 : insets.bottom + 10) : insets.bottom + 10,
             marginBottom: Platform.OS === 'ios' ? keyboardHeight : 0,
             backgroundColor: themeColors.background,
-            borderTopColor: themeColors.border,
           },
         ]}
       >
@@ -342,8 +342,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 12,
-    borderBottomWidth: 1,
   },
+  // Soft shadows lift the two white bars off the wall. zIndex keeps the wall,
+  // drawn after the header, from covering its shadow.
+  headerShadow: { zIndex: 2, shadowColor: '#0F1419', shadowOpacity: 0.09, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  inputShadow: { zIndex: 2, shadowColor: '#0F1419', shadowOpacity: 0.09, shadowRadius: 10, shadowOffset: { width: 0, height: -4 }, elevation: 12 },
   backButton: {
     width: 38,
     height: 38,
@@ -403,7 +406,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: 16,
     paddingTop: 12,
-    borderTopWidth: 1,
     gap: 10,
   },
   inputWrapper: {
