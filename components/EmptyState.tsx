@@ -2,7 +2,7 @@ import FlatIllustration, { IllustrationName } from '@/components/illustrations/F
 import Colors from '@/constants/Colors';
 import { Ionicons } from '@/components/FlatIcon';
 import React from 'react';
-import { StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Image, ImageSourcePropType, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { Text } from '@/components/AppText';
 
 // Existing call sites pass an Ionicons name; each maps to a flat illustration
@@ -27,6 +27,8 @@ interface EmptyStateProps {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Overrides the illustration chosen from `icon`. */
   illustration?: IllustrationName;
+  /** A drawing of this screen's own, in place of the shared illustration. */
+  art?: ImageSourcePropType;
   title: string;
   message?: string;
   onRetry?: () => void;
@@ -36,6 +38,7 @@ interface EmptyStateProps {
 export default function EmptyState({
   icon = 'cloud-offline-outline',
   illustration,
+  art,
   title,
   message,
   onRetry,
@@ -53,13 +56,14 @@ export default function EmptyState({
   return (
     <View style={styles.container}>
       <View style={styles.art}>
-        <FlatIllustration name={scene} width={200} soft animated />
+        {art ? <Image source={art} style={styles.ownArt} resizeMode="contain" /> : <FlatIllustration name={scene} width={200} soft animated />}
       </View>
       <Text style={[styles.title, { color: tc.text }]}>{title}</Text>
       {message && <Text style={[styles.message, { color: tc.subText }]}>{message}</Text>}
       {onRetry && (
         <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
-          <Ionicons name="refresh" size={16} color="#0F1419" />
+          {/* the arrow only where the button really does try again */}
+          {retryLabel === 'Try Again' ? <Ionicons name="refresh" size={16} color="#0F1419" /> : null}
           <Text style={styles.retryButtonText}>{retryLabel}</Text>
         </TouchableOpacity>
       )}
@@ -78,6 +82,7 @@ const styles = StyleSheet.create({
   art: {
     marginBottom: 12,
   },
+  ownArt: { width: 180, height: 180 },
   title: {
     fontSize: 18,
     fontWeight: '700',

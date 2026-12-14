@@ -13,6 +13,9 @@ import { ActivityIndicator, FlatList, Image, StatusBar, StyleSheet, TouchableOpa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
+// The same trolley as the cart button on Shop, with nothing in it yet.
+const EMPTY_CART = require('@/assets/illustrations/cart-empty.png');
+
 export default function CartScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -127,7 +130,7 @@ export default function CartScreen() {
       ) : failed ? (
         <EmptyState icon="cloud-offline-outline" title="We couldn't open your cart" message="Check your connection and try again." onRetry={load} />
       ) : lines.length === 0 ? (
-        <EmptyState illustration="bag" title="Your cart is empty" message="Things you add from the shop show up here." onRetry={() => router.push('/(tabs)/discover' as any)} retryLabel="Browse the shop" />
+        <EmptyState art={EMPTY_CART} title="Your cart is empty" message="Things you add from the shop show up here." onRetry={() => router.push('/(tabs)/discover' as any)} retryLabel="Browse the shop" />
       ) : (
         <>
           <FlatList
