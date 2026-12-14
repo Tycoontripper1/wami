@@ -1,4 +1,5 @@
 import Colors from '@/constants/Colors';
+import StoryScene from '@/components/StoryScene';
 import { createBooking } from '@/services/api/bookingsService';
 import { addBooking, Booking } from '@/store/bookingsSlice';
 import { Ionicons } from '@/components/FlatIcon';
@@ -310,7 +311,7 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
             {step === 4 && (
               <View style={styles.successContainer}>
                 <View style={styles.successIconWrap}>
-                  <Ionicons name="checkmark-circle" size={72} color={Colors.light.primary} />
+                  <StoryScene size={100} />
                 </View>
                 <Text style={[styles.successTitle, { color: themeColors.text }]}>Request sent!</Text>
                 <Text style={[styles.successSub, { color: themeColors.subText }]}>

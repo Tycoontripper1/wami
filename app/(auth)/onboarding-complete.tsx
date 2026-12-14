@@ -1,4 +1,4 @@
-import AnimatedCheck from '@/components/AnimatedCheck';
+import StoryScene from '@/components/StoryScene';
 import OnboardingProgress from '@/components/OnboardingProgress';
 import Colors from '@/constants/Colors';
 import { consolidateOnboardingData, isUnauthenticatedError } from '@/services/api/onboardingUtils';
@@ -98,7 +98,7 @@ export default function OnboardingCompleteScreen() {
 
         {/* Main Content */}
         <View style={styles.mainContent}>
-          <AnimatedCheck size={120} />
+          <StoryScene size={120} />
 
           <Text style={[styles.title, { color: themeColors.text }]}>You are all set</Text>
           <Text style={[styles.subtitle, { color: themeColors.subText }]}>

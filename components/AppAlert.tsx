@@ -1,5 +1,5 @@
 import { Text } from '@/components/AppText';
-import AnimatedCheck from '@/components/AnimatedCheck';
+import StoryScene from '@/components/StoryScene';
 import { Illo } from '@/constants/Illustration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, Platform, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
@@ -7,8 +7,8 @@ import { FullWindowOverlay } from 'react-native-screens';
 
 /* Wami's own message dialog, in place of the phone's native alert. `Alert` has
    the same call shape as React Native's (`Alert.alert(title, message, buttons)`),
-   so every call site keeps working; the look is ours: a success tick with
-   confetti, a coral badge for errors, an amber one for "are you sure". The
+   so every call site keeps working; the look is ours: a short studio story
+   for success and for errors, an amber one for "are you sure". The
    kind is read from the title ("Success", "Couldn't save"...) or passed as
    `{ kind }`. Mount <DialogHost /> once at the app root. */
 
@@ -69,37 +69,25 @@ export const Alert = {
 
 /* ── the badge ───────────────────────────────────────────────────────────── */
 
-const TONE: Record<Exclude<DialogKind, 'success'>, string> = {
-  error: Illo.coral,
+const TONE: Record<'confirm' | 'info', string> = {
   confirm: Illo.amber,
   info: Illo.teal,
 };
 
-function Badge({ kind }: { kind: Exclude<DialogKind, 'success'> }) {
+function Badge({ kind }: { kind: 'confirm' | 'info' }) {
   const pop = useRef(new Animated.Value(0)).current;
-  const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
-    if (kind === 'error') {
-      Animated.sequence([
-        Animated.delay(250),
-        Animated.timing(shake, { toValue: 1, duration: 360, easing: Easing.linear, useNativeDriver: true }),
-      ]).start();
-    }
-  }, [kind, pop, shake]);
+  }, [kind, pop]);
 
-  const wobble = shake.interpolate({
-    inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1],
-    outputRange: [0, -7, 7, -5, 4, 0],
-  });
   const colour = TONE[kind];
 
   return (
     <Animated.View
       style={[
         styles.badge,
-        { backgroundColor: colour, transform: [{ scale: pop }, { translateX: wobble }] },
+        { backgroundColor: colour, transform: [{ scale: pop }] },
       ]}
     >
       {kind === 'info' ? (
@@ -123,6 +111,7 @@ export function DialogHost() {
   const isDark = useColorScheme() === 'dark';
   const [current, setCurrent] = useState<Dialog | null>(null);
   const appear = useRef(new Animated.Value(0)).current;
+  const words = useRef(new Animated.Value(0)).current;
 
   const currentRef = useRef<Dialog | null>(null);
 
@@ -146,9 +135,13 @@ export function DialogHost() {
   useEffect(() => {
     if (current) {
       appear.setValue(0);
+      // Under a story, the words arrive with its climax. The buttons don't wait.
+      const story = current.kind === 'success' || current.kind === 'error';
+      words.setValue(0);
+      Animated.timing(words, { toValue: 1, duration: 280, delay: story ? 520 : 0, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       Animated.timing(appear, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     }
-  }, [current, appear]);
+  }, [current, appear, words]);
 
   const close = (after?: () => void) => {
     currentRef.current = null;
@@ -190,10 +183,18 @@ export function DialogHost() {
           },
         ]}
       >
-        {current.kind === 'success' ? <AnimatedCheck size={110} /> : <Badge kind={current.kind} />}
+        {current.kind === 'success' || current.kind === 'error' ? (
+          <StoryScene key={current.title} kind={current.kind} size={110} />
+        ) : (
+          <Badge kind={current.kind} />
+        )}
 
-        <Text style={[styles.title, { color: text }]}>{current.title}</Text>
-        {current.message ? <Text style={[styles.message, { color: sub }]}>{current.message}</Text> : null}
+        <Animated.View
+          style={{ alignSelf: 'stretch', opacity: words, transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}
+        >
+          <Text style={[styles.title, { color: text }]}>{current.title}</Text>
+          {current.message ? <Text style={[styles.message, { color: sub }]}>{current.message}</Text> : null}
+        </Animated.View>
 
         <View style={styles.buttons}>
           {ordered.map((b, i) => {

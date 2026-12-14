@@ -1,4 +1,4 @@
-import AnimatedCheck from '@/components/AnimatedCheck';
+import StoryScene from '@/components/StoryScene';
 import Colors from '@/constants/Colors';
 import { Ionicons } from '@/components/FlatIcon';
 import { useRouter } from 'expo-router';
@@ -37,7 +37,7 @@ export default function AccountSuccessScreen() {
       <View style={[styles.content, { paddingTop: insets.top + 20 }]}>
         {/* Success Icon */}
         <View style={styles.successIconContainer}>
-          <AnimatedCheck size={120} />
+          <StoryScene size={120} />
         </View>
 
         {/* Title */}
