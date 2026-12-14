@@ -42,10 +42,10 @@ export default function CategoryRow({ active, onPick }: { active: string | null;
 
 const styles = StyleSheet.create({
   scroll: { marginHorizontal: -16, marginBottom: 12 },
-  row: { paddingHorizontal: 16, gap: 14 },
-  item: { alignItems: 'center', width: 80 },
-  drawing: { width: 46, height: 46 },
-  tile: { width: 66, height: 66, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  row: { paddingHorizontal: 16, gap: 4 },
+  item: { alignItems: 'center', width: 72 },
+  drawing: { width: 32, height: 32 },
+  tile: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   tileOn: { borderColor: '#00BCD4', backgroundColor: '#00BCD41A' },
-  label: { fontSize: 12, lineHeight: 15, fontWeight: '600', marginTop: 6, textAlign: 'center' },
+  label: { fontSize: 11, lineHeight: 14, fontWeight: '600', marginTop: 4, textAlign: 'center' },
 });

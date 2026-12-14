@@ -5,6 +5,7 @@ import { Text, TextInput } from '@/components/AppText';
 import FilterSheet from '@/components/home/FilterSheet';
 import CategoryRow from '@/components/home/CategoryRow';
 import HomeHero from '@/components/home/HomeHero';
+import { DiscoverTiles, ProductRail, SectionHead, ShelfCard, toShelves } from '@/components/home/HomeSections';
 import NearYouStrip, { NearCreative } from '@/components/home/NearYouStrip';
 import EmptyState from '@/components/EmptyState';
 import {
@@ -40,6 +41,7 @@ import {
   FlatList,
   Image,
   RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   TouchableOpacity,
@@ -55,7 +57,6 @@ type Tab = (typeof TABS)[number];
 const DISMISSED_KEY = '@wami_dismissed_cards';
 
 type FeedItem =
-  | { kind: 'wami'; key: string; card: WamiCard }
   | { kind: 'creative'; key: string; data: CreativeData }
   | { kind: 'listing'; key: string; data: ListingData };
 
@@ -102,6 +103,7 @@ export default function HomeScreen() {
   const [nearby, setNearby] = useState<NearCreative[]>([]);
   const [followingError, setFollowingError] = useState(false);
   const [listings, setListings] = useState<ListingData[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [feedError, setFeedError] = useState(false);
   const [nearYouError, setNearYouError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -129,7 +131,11 @@ export default function HomeScreen() {
       setFeed(null);
       setFeedError(true);
     }
-    if (productsRes.status === 'fulfilled') setListings(toListings(extractList<any>(productsRes.value.data)));
+    if (productsRes.status === 'fulfilled') {
+      const raw = extractList<any>(productsRes.value.data);
+      setListings(toListings(raw));
+      setProducts(raw.filter((p) => p.status === undefined || p.status === 'published'));
+    }
   }, []);
 
   const loadNearYou = useCallback(async () => {
@@ -235,69 +241,58 @@ export default function HomeScreen() {
 
   const searching = query.trim().length > 0 || category !== null;
 
-  // What the list shows: creatives and listings taking turns, with a From Wami
-  // card a few posts down and a second further on. A search or a filter shows
-  // only what matches, with no promo cards.
+  // The list under the sections. A search or a filter shows everything that
+  // matches, products included; otherwise it is creatives' newest work, since
+  // products and banners have their own places above.
   const items: FeedItem[] = useMemo(() => {
-    const cards = searching ? [] : WAMI_CARDS.filter((c) => !dismissed.includes(c.id));
     let creatives: CreativeData[];
     if (activeTab === 'Near you') creatives = (nearYou ?? []).map(mapOfferingToCreativeData);
-    else if (activeTab === 'Following') creatives = (following ?? []).map(mapOfferingToCreativeData);
+    else if (activeTab === 'Following') creatives = signedIn ? (following ?? []).map(mapOfferingToCreativeData) : [];
     else {
       creatives = (feed ?? []).map(mapOfferingToCreativeData);
       if (activeTab === 'Trending') creatives.sort((a, b) => b.rating * b.reviews - a.rating * a.reviews);
     }
-    let shop = activeTab === 'For you' ? listings : [];
 
     const q = query.trim().toLowerCase();
     const wanted = category?.toLowerCase() ?? null;
+    let shop: ListingData[] = [];
     if (q || wanted) {
       creatives = creatives.filter((p) => {
         const haystack = [p.name, p.role, p.creatorName, p.creatorUsername, p.caption, ...(p.tags ?? [])].filter(Boolean).join(' ').toLowerCase();
         return (!q || haystack.includes(q)) && (!wanted || (p.role ?? '').toLowerCase() === wanted);
       });
-      shop = shop.filter((p) => (!q || `${p.name} ${p.category}`.toLowerCase().includes(q)) && (!wanted || (p.category ?? '').toLowerCase() === wanted));
+      shop = listings.filter((p) => (!q || `${p.name} ${p.category}`.toLowerCase().includes(q)) && (!wanted || (p.category ?? '').toLowerCase() === wanted));
     }
 
     const out: FeedItem[] = [];
-    const placed = new Set<string>();
-    const place = (i: 0 | 1) => {
-      if (cards[i] && !placed.has(cards[i].id)) {
-        placed.add(cards[i].id);
-        out.push({ kind: 'wami', key: `wami-${cards[i].id}`, card: cards[i] });
-      }
-    };
-    let c = 0;
-    let l = 0;
-    while (c < creatives.length || l < shop.length) {
-      if (c < creatives.length) out.push({ kind: 'creative', key: `c-${creatives[c].id}`, data: creatives[c++] });
-      if (l < shop.length) out.push({ kind: 'listing', key: `l-${shop[l].id}`, data: shop[l++] });
-      if (out.length === 4) place(0);
-      if (out.length === 10) place(1);
-    }
-    // A short feed still shows the cards, after everything else.
-    if (out.length >= 1) {
-      place(0);
-      if (out.length >= 6) place(1);
+    for (let i = 0; i < Math.max(creatives.length, shop.length); i++) {
+      if (creatives[i]) out.push({ kind: 'creative', key: `c-${creatives[i].id}`, data: creatives[i] });
+      if (shop[i]) out.push({ kind: 'listing', key: `l-${shop[i].id}`, data: shop[i] });
     }
     return out;
-  }, [activeTab, feed, nearYou, following, listings, dismissed, query, category, searching]);
+  }, [activeTab, signedIn, feed, nearYou, following, listings, query, category]);
 
-  const hasContent = items.some((i) => i.kind !== 'wami');
+  // A creative's shelf holds their work from the feed and from the shop alike.
+  const shelves = useMemo(
+    () => toShelves([...(feed ?? []), ...(products as DiscoveryOffering[])].map((o) => ({ item: mapOfferingToCreativeData(o), price: Number((o as any).price) || 0 }))),
+    [feed, products]
+  );
+  // A lone shelf takes the full width; with more, a good part of the next one
+  // shows, so it is plain there is more to swipe to.
+  const shelfWidth = shelves.length > 1 ? Math.min(Math.round(screenWidth * 0.72), 320) : screenWidth - 32;
+  const banners = WAMI_CARDS.filter((c) => !dismissed.includes(c.id));
+  const banner = (card: WamiCard) => (
+    <View style={styles.banner}>
+      <WamiFeedCard card={card} onPress={() => router.push(card.route as any)} onDismiss={() => dismiss(card.id)} />
+    </View>
+  );
+
+  const hasContent = items.length > 0;
   const currentError =
     activeTab === 'Near you' ? nearYouError : activeTab === 'Following' ? signedIn && followingError : feedError && listings.length === 0;
   const retry = activeTab === 'Near you' ? loadNearYou : activeTab === 'Following' ? loadFollowing : loadFeed;
 
   const renderItem = ({ item }: { item: FeedItem }) => {
-    if (item.kind === 'wami') {
-      return (
-        <WamiFeedCard
-          card={item.card}
-          onPress={() => router.push(item.card.route as any)}
-          onDismiss={() => dismiss(item.card.id)}
-        />
-      );
-    }
     if (item.kind === 'creative') {
       const Card = item.data.image ? PostFeedCard : CreativeFeedCard;
       return (
@@ -327,12 +322,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
 
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/explore-map' as any)} accessibilityLabel="Explore on the map">
-              <Image source={ICON_ART.map} style={styles.headerArt} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/swipe' as any)} accessibilityLabel="Swipe through creatives">
-              <Image source={ICON_ART.swipe} style={styles.headerArt} />
-            </TouchableOpacity>
             <TouchableOpacity style={styles.iconBtn} onPress={() => gate('Sign in to see your notifications.', () => router.push('/notifications' as any))} accessibilityLabel="Notifications">
               <Image source={ICON_ART.notifications} style={styles.headerArt} />
               {unread > 0 && <View style={styles.badge} />}
@@ -340,12 +329,14 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        <Text style={[styles.question, { color: tc.text }]}>What do you want made?</Text>
+
         <View style={styles.searchRow}>
           <View style={[styles.searchBox, { backgroundColor: tc.chip }]}>
             <Ionicons name="search" size={20} color={tc.sub} />
             <TextInput
               style={[styles.searchInput, { color: tc.text }]}
-              placeholder="Search creatives and their work"
+              placeholder="Hair, cakes, outfits, repairs"
               placeholderTextColor={tc.sub}
               value={query}
               onChangeText={setQuery}
@@ -376,25 +367,9 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <View style={styles.tabRow}>
-          {TABS.map((tab) => {
-            const active = tab === activeTab;
-            return (
-              <TouchableOpacity
-                key={tab}
-                style={[styles.tab, { backgroundColor: active ? Colors.light.primary : tc.chip }]}
-                onPress={() => setActiveTab(tab)}
-              >
-                <Text style={[styles.tabText, { color: active ? '#0F1419' : tc.sub }]}>{tab}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
       </View>
 
-      {activeTab === 'Following' && !signedIn ? (
-        <GuestPrompt illustration="heart" title="Follow the people you like" message="Sign in, follow creatives, and their new work shows up here." />
-      ) : isLoading ? (
+      {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator color={Colors.light.primary} size="large" />
         </View>
@@ -408,24 +383,82 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={Colors.light.primary} />}
           ListHeaderComponent={
-            activeTab === 'For you' && !query.trim() ? (
-              <View>
-                {/* The welcome card and category drawings are for people browsing without an
-                    account ("Browse first"). Signed-in Home goes straight to their feed. */}
-                {!signedIn && category === null ? <HomeHero width={screenWidth - 32} onExplore={() => router.push('/explore-map' as any)} /> : null}
-                {!signedIn ? <CategoryRow active={category} onPick={setCategory} /> : null}
-                {!searching && nearby.length > 0 ? (
-                  <NearYouStrip
-                    people={nearby}
-                    onOpen={(p) => router.push(`/creator/${p.id}` as any)}
-                    onSeeMap={() => router.push('/explore-map' as any)}
-                  />
-                ) : null}
-              </View>
-            ) : undefined
+            <View>
+              {/* people browsing without an account get the welcome card first */}
+              {!searching ? (
+                !signedIn ? (
+                  <HomeHero width={screenWidth - 32} onExplore={() => router.push('/explore-map' as any)} />
+                ) : banners[0] ? (
+                  banner(banners[0])
+                ) : null
+              ) : null}
+
+              {!query.trim() ? <CategoryRow active={category} onPick={setCategory} /> : null}
+
+              {!searching ? (
+                <>
+                  {shelves.length > 0 ? (
+                    <>
+                      <SectionHead title="Creatives for you" onSeeAll={() => router.push('/swipe' as any)} />
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.shelfScroll}
+                        contentContainerStyle={styles.shelfRow}
+                        snapToInterval={shelfWidth + 12}
+                        decelerationRate="fast"
+                      >
+                        {shelves.map((shelf, i) => (
+                          <ShelfCard key={shelf.item.creatorId ?? shelf.item.id} shelf={shelf} index={i} width={shelfWidth} onOpen={() => openCreative(shelf.item)} />
+                        ))}
+                      </ScrollView>
+                    </>
+                  ) : nearby.length > 0 ? (
+                    <NearYouStrip
+                      people={nearby}
+                      onOpen={(p) => router.push(`/creator/${p.id}` as any)}
+                      onSeeMap={() => router.push('/explore-map' as any)}
+                    />
+                  ) : null}
+
+                  <DiscoverTiles onMap={() => router.push('/explore-map' as any)} onSwipe={() => router.push('/swipe' as any)} />
+
+                  {listings.length > 0 ? (
+                    <>
+                      <SectionHead title="Ready to buy" onSeeAll={() => router.push('/(tabs)/discover' as any)} />
+                      <ProductRail items={listings.slice(0, 10)} onOpen={(id) => router.push(`/product-detail/${id}` as any)} />
+                    </>
+                  ) : null}
+
+                  {(signedIn ? banners.slice(1) : banners).map((card) => (
+                    <View key={card.id} style={{ marginTop: 18 }}>
+                      {banner(card)}
+                    </View>
+                  ))}
+
+                  <SectionHead title="Fresh work" />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabRow}>
+                    {TABS.map((tab) => {
+                      const active = tab === activeTab;
+                      return (
+                        <TouchableOpacity
+                          key={tab}
+                          style={[styles.tab, { backgroundColor: active ? Colors.light.primary : tc.chip }]}
+                          onPress={() => setActiveTab(tab)}
+                        >
+                          <Text style={[styles.tabText, { color: active ? '#0F1419' : tc.sub }]}>{tab}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              ) : null}
+            </View>
           }
           ListFooterComponent={
-            currentError ? (
+            activeTab === 'Following' && !signedIn ? (
+              <GuestPrompt illustration="heart" title="Follow the people you like" message="Sign in, follow creatives, and their new work shows up here." />
+            ) : currentError ? (
               // The welcome card and categories above stay put; only the list says it failed.
               <EmptyState
                 icon="cloud-offline-outline"
@@ -485,7 +518,12 @@ const styles = StyleSheet.create({
   pinArt: { width: 22, height: 22 },
   iconBtn: { padding: 4, position: 'relative' },
   badge: { position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF3B30' },
-  tabRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  question: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3, marginBottom: 10 },
+  banner: { marginBottom: 14 },
+  shelfScroll: { marginHorizontal: -16, flexGrow: 0 },
+  shelfRow: { paddingHorizontal: 16, gap: 12 },
+  tabScroll: { marginHorizontal: -16, marginBottom: 12, flexGrow: 0 },
+  tabRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
   tab: { paddingHorizontal: 14, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontSize: 14, fontWeight: '700' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
