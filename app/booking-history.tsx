@@ -1,4 +1,5 @@
 import { extractList } from '@/utils/extractList';
+import AvatarFallback from '@/components/AvatarFallback';
 import FlatIllustration from '@/components/illustrations/FlatIllustration';
 import ProgressStrip from '@/components/order/ProgressStrip';
 import Colors from '@/constants/Colors';
@@ -103,9 +104,7 @@ export default function BookingHistoryScreen() {
         style={[styles.bookingCard, { backgroundColor: themeColors.cardBg, borderColor: themeColors.border }]}
         onPress={() => router.push(`/service-tracking/${item.id}` as any)}
       >
-        <View style={[styles.creativeImage, styles.avatarPlaceholder]}>
-          <Ionicons name="person" size={24} color={themeColors.subText} />
-        </View>
+        <AvatarFallback seed={creativeName} size={60} style={{ borderRadius: 12 }} />
         <View style={styles.bookingInfo}>
           <Text style={[styles.creativeName, { color: themeColors.text }]}>{creativeName}</Text>
           <Text style={[styles.service, { color: themeColors.subText }]} numberOfLines={1}>{item.project_title}</Text>

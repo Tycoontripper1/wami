@@ -1,21 +1,25 @@
-import ToolsScatter from '@/components/ToolsScatter';
 import { WAMILogo } from '@/components/logo';
 import { Brand } from '@/constants/Brand';
-import { Illo } from '@/constants/Illustration';
 import { authService } from '@/services/authService';
 import { restoreSession } from '@/store/authSlice';
 import { useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { StatusBar, StyleSheet, TouchableOpacity, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { Image, StatusBar, StyleSheet, TouchableOpacity, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 
 /**
- * The first screen: the Wami pin and the tools creatives work with, a plain
- * headline with one highlighted word, and two clear choices. It is one screen
- * on purpose; the tour of what the app does follows after sign-up.
+ * The first screen. One picture says what Wami is: the app as a shelf stocked with what
+ * creatives make, standing big on deep teal under the headline, with the way in below.
+ * It is one screen on purpose; the tour of what the app does follows after sign-up.
  */
+
+const NIGHT = '#0A3A44';
+const TEAL = '#00BCD4';
+const HAND = require('@/assets/illustrations/welcome-hand.png');
+const HAND_RATIO = 1627 / 1000;
+
 export default function WelcomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
@@ -54,55 +58,43 @@ export default function WelcomeScreen() {
     );
   }
 
-  const theme = {
-    background: isDark ? '#0F1419' : '#FFFFFF',
-    text: isDark ? '#FFFFFF' : '#0F1419',
-    sub: isDark ? '#B8C0C8' : '#5A646E',
-    primaryBg: isDark ? '#FFFFFF' : '#0F1419',
-    primaryText: isDark ? '#0F1419' : '#FFFFFF',
-    border: isDark ? '#3A4550' : '#C9D1D8',
-  };
-
-  const sceneHeight = Math.round(Math.min(400, height * 0.46));
+  const small = height < 700;
+  const artWidth = Math.min(width * (small ? 0.62 : 0.96), 440);
+  const artHeight = artWidth * HAND_RATIO;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+    <View style={[styles.container, { backgroundColor: TEAL }]}>
+      <StatusBar barStyle="dark-content" />
 
-      <View style={{ paddingTop: insets.top + 8 }}>
-        <ToolsScatter width={width} height={sceneHeight} />
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
+        <View style={styles.copy}>
+          <Text style={styles.title}>Everything made{'\n'}near you.</Text>
+          {small ? null : <Text style={styles.line}>Book creatives. Buy their work.</Text>}
+        </View>
+        <Image source={require('@/assets/images/wami-logo-white.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Wami" />
       </View>
 
-      <View style={[styles.body, { paddingBottom: insets.bottom + 20 }]}>
-        <View>
-          <Text style={[styles.title, { color: theme.text }]}>Find creatives</Text>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>near you</Text>
-          </View>
-          <Text style={[styles.subtitle, { color: theme.sub }]}>
-            Photographers, stylists, makers and sellers in your city. Browse their work, talk to them and book a date.
-          </Text>
-        </View>
+      {/* a hand holding the app, which is a shelf of what creatives make; the arm runs down behind the way in */}
+      <View
+        style={[styles.art, { paddingTop: insets.top + (small ? 100 : 136) }]}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Image source={HAND} style={{ width: artWidth, height: artHeight }} resizeMode="contain" />
+      </View>
 
-        <View style={styles.buttons}>
-          <TouchableOpacity
-            style={[styles.primary, { backgroundColor: theme.primaryBg }]}
-            onPress={() => router.push('/(auth)/sign-up-email')}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.primaryText, { color: theme.primaryText }]}>Create an account</Text>
+      <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
+        <TouchableOpacity style={styles.primary} onPress={() => router.push('/(auth)/sign-up-email')} activeOpacity={0.88} accessibilityRole="button">
+          <Text style={styles.primaryText}>Create an account</Text>
+        </TouchableOpacity>
+        <View style={styles.links}>
+          <TouchableOpacity onPress={() => router.push('/(auth)/sign-in')} activeOpacity={0.7} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.linkText}>Sign in</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.secondary, { borderColor: theme.border }]}
-            onPress={() => router.push('/(auth)/sign-in')}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.secondaryText, { color: theme.text }]}>I already have an account</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.browse} onPress={() => router.replace('/(tabs)' as any)} activeOpacity={0.7}>
-            <Text style={[styles.browseText, { color: theme.sub }]}>Browse first</Text>
+          <Text style={styles.dot}>·</Text>
+          <TouchableOpacity onPress={() => router.replace('/(tabs)' as any)} activeOpacity={0.7} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.linkText}>Browse first</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -111,68 +103,18 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  browse: { alignItems: 'center', paddingVertical: 8 },
-  browseText: { fontSize: 15, fontWeight: '700' },
-  container: {
-    flex: 1,
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: 24,
-    justifyContent: 'space-between',
-    paddingTop: 8,
-  },
-  title: {
-    fontSize: 40,
-    fontWeight: '800',
-    lineHeight: 46,
-    letterSpacing: -0.7,
-  },
-  pill: {
-    alignSelf: 'flex-start',
-    backgroundColor: Illo.amber,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 2,
-    marginTop: 4,
-    transform: [{ rotate: '-3deg' }],
-  },
-  pillText: {
-    color: Illo.ink,
-    fontSize: 40,
-    fontWeight: '800',
-    lineHeight: 48,
-    letterSpacing: -0.7,
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: 14,
-  },
-  buttons: {
-    gap: 12,
-  },
-  primary: {
-    borderRadius: 12,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  primaryText: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  secondary: {
-    borderRadius: 12,
-    borderWidth: 2,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  secondaryText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  container: { flex: 1 },
+  loadingContainer: { alignItems: 'center', justifyContent: 'center' },
+  top: { paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  copy: { flex: 1 },
+  logo: { width: 56, height: 56, marginRight: -6, marginTop: -4 },
+  title: { color: NIGHT, fontSize: 34, lineHeight: 38, fontWeight: '900', letterSpacing: -1 },
+  line: { color: NIGHT, opacity: 0.8, fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 8 },
+  art: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 20, backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  primary: { height: 48, borderRadius: 12, backgroundColor: NIGHT, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, paddingTop: 16 },
+  linkText: { color: NIGHT, fontSize: 15, fontWeight: '700' },
+  dot: { color: '#9AA5AE', fontSize: 15 },
 });

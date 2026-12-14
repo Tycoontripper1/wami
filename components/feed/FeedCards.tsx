@@ -1,14 +1,18 @@
 import { Text } from '@/components/AppText';
+import AvatarFallback from '@/components/AvatarFallback';
 import AnimatedHeart from '@/components/AnimatedHeart';
+import Sticker from '@/components/Sticker';
+import ZigzagBackdrop from '@/components/ZigzagBackdrop';
 import { Ionicons } from '@/components/FlatIcon';
 import type { CreativeData } from '@/components/SwipeableCardStack';
 import Colors from '@/constants/Colors';
 import type { WamiCard as WamiCardData } from '@/constants/WamiCards';
 import React from 'react';
-import { Image, Share, StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { Image, Share, StyleSheet, TouchableOpacity, View, useColorScheme, useWindowDimensions } from 'react-native';
 
 const INK = '#0F1419';
 const ORANGE = '#FFA000';
+const ORANGE_CARD = '#FFB300';
 
 export interface ListingData {
   id: string;
@@ -41,21 +45,22 @@ export function WamiFeedCard({
   onPress: () => void;
   onDismiss: () => void;
 }) {
+  const { width } = useWindowDimensions();
   const isTip = card.kind === 'tip';
-  const bg = isTip ? ORANGE : Colors.light.primary;
+  // Tips are amber, updates teal; the print is a lighter tone of the same colour.
+  const bg = isTip ? ORANGE_CARD : Colors.light.primary;
+  const band = isTip ? '#FFC233' : '#26C6DA';
   return (
     <View style={[styles.wami, { backgroundColor: bg }]}>
+      <ZigzagBackdrop width={width - 32} height={220} band={band} />
+      <Sticker name={isTip ? 'stall' : 'map'} size={96} style={styles.wamiArt} />
       <TouchableOpacity style={styles.dismiss} onPress={onDismiss} accessibilityLabel="Dismiss" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
         <Ionicons name="close" size={18} color={INK} />
       </TouchableOpacity>
-      <View style={styles.badge}>
-        <Ionicons name="location" size={13} color={INK} />
-        <Text style={styles.badgeText}>From Wami</Text>
-        <Ionicons name="checkmark-circle" size={13} color={INK} />
-      </View>
+      <Text style={styles.wamiFrom}>From Wami</Text>
       <Text style={styles.wamiTitle}>{card.title}</Text>
       <Text style={styles.wamiBody}>{card.body}</Text>
-      <TouchableOpacity style={styles.wamiButton} onPress={onPress}>
+      <TouchableOpacity style={styles.wamiButton} onPress={onPress} accessibilityRole="button">
         <Text style={styles.wamiButtonText}>{card.button}</Text>
       </TouchableOpacity>
     </View>
@@ -192,9 +197,7 @@ export function PostFeedCard({
         {item.creatorImage ? (
           <Image source={{ uri: item.creatorImage }} style={styles.avatar} />
         ) : (
-          <View style={[styles.avatar, styles.avatarEmpty, { backgroundColor: t.tile }]}>
-            <Text style={[styles.avatarText, { color: t.isDark ? '#6FDCEC' : '#0A3A44' }]}>{initials(item.creatorName || item.name)}</Text>
-          </View>
+          <AvatarFallback seed={item.creatorName || item.name} size={40} />
         )}
         <View style={{ flex: 1 }}>
           <Text style={[styles.name, { color: t.text }]} numberOfLines={1}>
@@ -254,7 +257,7 @@ export function ListingFeedCard({ item, onOpen }: { item: ListingData; onOpen: (
         <Image source={{ uri: item.image }} style={styles.listingThumb} />
       ) : (
         <View style={[styles.listingThumb, styles.photoEmpty, { backgroundColor: t.tile }]}>
-          <Ionicons name="bag" size={30} color={Colors.light.primary} accent={ORANGE} />
+          <Sticker name="bag" size={64} />
         </View>
       )}
       <View style={{ flex: 1 }}>
@@ -278,29 +281,14 @@ export function ListingFeedCard({ item, onOpen }: { item: ListingData; onOpen: (
 }
 
 const styles = StyleSheet.create({
-  wami: { borderRadius: 18, padding: 16 },
+  wami: { borderRadius: 18, padding: 18, overflow: 'hidden' },
+  wamiArt: { position: 'absolute', right: 14, bottom: 14 },
   dismiss: { position: 'absolute', top: 12, right: 12, zIndex: 2 },
-  badge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(15,20,25,0.12)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: { fontSize: 12, fontWeight: '700', color: INK },
-  wamiTitle: { fontSize: 18, fontWeight: '800', color: INK, marginTop: 10, paddingRight: 28 },
-  wamiBody: { fontSize: 14, lineHeight: 20, color: INK, marginTop: 4, marginBottom: 14, opacity: 0.85 },
-  wamiButton: {
-    alignSelf: 'flex-start',
-    backgroundColor: INK,
-    borderRadius: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  wamiButtonText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  wamiFrom: { fontSize: 13, fontWeight: '700', color: INK, opacity: 0.75 },
+  wamiTitle: { fontSize: 22, lineHeight: 26, fontWeight: '900', letterSpacing: -0.4, color: INK, marginTop: 4, maxWidth: '72%' },
+  wamiBody: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: INK, marginTop: 6, marginBottom: 14, maxWidth: '68%' },
+  wamiButton: { alignSelf: 'flex-start', backgroundColor: '#0A3A44', borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 },
+  wamiButtonText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
 
   card: { borderRadius: 18, overflow: 'hidden' },
   photoWrap: { position: 'relative' },

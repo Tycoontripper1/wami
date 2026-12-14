@@ -1,4 +1,5 @@
 import { extractList } from '@/utils/extractList';
+import AvatarFallback from '@/components/AvatarFallback';
 import FlatIllustration from '@/components/illustrations/FlatIllustration';
 import Colors from '@/constants/Colors';
 import SharedEmptyState from '@/components/EmptyState';
@@ -113,9 +114,7 @@ export default function FavouritesScreen() {
       {item.image ? (
         <Image source={item.image} style={styles.savedImage} resizeMode="cover" />
       ) : (
-        <View style={[styles.savedImage, styles.imagePlaceholder]}>
-          <Ionicons name="person" size={30} color={themeColors.subText} />
-        </View>
+        <AvatarFallback seed={item.name} size={80} style={{ borderRadius: 12 }} />
       )}
       <View style={styles.savedInfo}>
         <Text style={[styles.savedName, { color: themeColors.text }]}>{item.name}</Text>

@@ -1,276 +1,166 @@
-import FlatIllustration, { IllustrationName } from '@/components/illustrations/FlatIllustration';
-import { DELIVERY_ENABLED, INSTAGRAM_IMPORT_ENABLED } from '@/constants/Features';
-import { Illo } from '@/constants/Illustration';
+import { Text } from '@/components/AppText';
+import Scene, { BOOK, FIND, PAY } from '@/components/onboarding/Scene';
 import { PAYMENTS_ENABLED } from '@/constants/Payments';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Dimensions,
   Easing,
+  FlatList,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Platform,
   StatusBar,
   StyleSheet,
   TouchableOpacity,
-  useColorScheme,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const { width } = Dimensions.get('window');
+/* The opening slides: a clear drawn scene filling the top of the screen (a soft
+   city behind, Wami's own drawings standing in it), then one heading and a line
+   below on a clean page. Skip, the dots and Next sit together at the bottom; the
+   last slide has one button. Only things that work today are promised. */
 
-// Three bold flat-colour slides. Slides 2 and 3 carry promises that are not
-// live yet (Instagram import, held payments, delivery). Each shows a "Coming
-// soon" tag driven by the same switches that gate the features, so the tag
-// disappears on its own the day the feature goes live.
-const SLIDES: Array<{
-  id: string;
-  scene: IllustrationName;
-  background: string;
-  title: string;
-  subtitle: string;
-  soon?: string;
-}> = [
+const NIGHT = '#0A3A44';
+const TEAL = '#00BCD4';
+
+const SLIDES = [
   {
-    id: '1',
-    scene: 'town',
-    background: Illo.amber,
-    title: 'Find creatives\nnear you',
-    subtitle:
-      "Photographers, stylists, makers and sellers in your city. Browse their work and save the ones you like.",
+    id: 'find',
+    scene: FIND,
+    title: 'Find creatives near you',
+    body: 'Photographers, stylists, bakers and makers in your city. Browse their work, open the map and save your favourites.',
+    accent: '#00BCD4',
+    soon: undefined as string | undefined,
   },
   {
-    id: '2',
-    scene: 'calendar',
-    background: Illo.lilac,
-    title: 'Built for how you\nalready work',
-    subtitle:
-      'Connect your Instagram and your feed becomes your portfolio. Set your rates, take bookings and get paid, all in one place.',
-    soon: INSTAGRAM_IMPORT_ENABLED ? undefined : 'Instagram import is coming soon',
+    id: 'book',
+    scene: BOOK,
+    title: 'Book a date or buy their work',
+    body: 'Pick a slot, or put their products in your cart. Chat to agree the details before you pay.',
+    accent: '#FFB300',
+    soon: undefined as string | undefined,
   },
   {
-    id: '3',
-    scene: 'bag',
-    background: Illo.lime,
-    title: 'From their hands\nto yours',
-    subtitle:
-      'Your payment is held safely until the work is delivered, and Wami delivery brings it to your door. You just show up ready.',
-    soon: PAYMENTS_ENABLED && DELIVERY_ENABLED ? undefined : 'Safe payments and delivery are coming soon',
+    id: 'pay',
+    scene: PAY,
+    title: 'Pay safely, every time',
+    body: 'Wami holds your payment until the work is done or your order arrives. Only then does it go to the creative.',
+    accent: '#FF7A66',
+    soon: (PAYMENTS_ENABLED ? undefined : 'Payments are coming soon') as string | undefined,
   },
 ];
 
 export default function OnboardingDiscoverScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const isDark = useColorScheme() === 'dark';
-
+  const { width, height } = useWindowDimensions();
+  // The opening is always light: a bright scene on a clean white page, whatever the phone's setting.
+  const isDark = false;
   const [index, setIndex] = useState(0);
-  const sceneOpacity = useRef(new Animated.Value(1)).current;
-  const sceneRise = useRef(new Animated.Value(0)).current;
-  const sheetRise = useRef(new Animated.Value(0)).current;
-
-  const theme = {
-    sheet: isDark ? '#14181D' : '#FFFFFF',
-    text: isDark ? '#FFFFFF' : '#0F1419',
-    subText: isDark ? '#B8C0C8' : '#4A545E',
-    border: isDark ? '#2F3A46' : '#D5DBE0',
-    dot: isDark ? '#3A4550' : '#D5DBE0',
-  };
-
-  const slide = SLIDES[index];
+  const listRef = useRef<FlatList<(typeof SLIDES)[number]>>(null);
+  const rise = useRef(new Animated.Value(0)).current;
   const isLast = index === SLIDES.length - 1;
 
-  // Each slide eases in: the illustration rises, the sheet content settles.
+  const page = isDark ? '#0F1419' : '#FFFFFF';
+  const text = isDark ? '#FFFFFF' : NIGHT;
+  const sub = isDark ? '#B8C0C8' : '#4A5A62';
+  const faint = isDark ? '#3A4550' : '#D5DBE0';
+
+  // The drawings settle into place each time a slide arrives.
   useEffect(() => {
-    sceneRise.setValue(0);
-    sheetRise.setValue(0);
-    Animated.parallel([
-      Animated.timing(sceneOpacity, { toValue: 1, duration: 260, useNativeDriver: true }),
-      Animated.spring(sceneRise, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-      Animated.timing(sheetRise, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-    ]).start();
-  }, [index]);
+    rise.setValue(0);
+    Animated.timing(rise, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [index, rise]);
 
+  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (next !== index) setIndex(next);
+  };
   const goTo = (next: number) => {
-    Animated.timing(sceneOpacity, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => setIndex(next));
+    listRef.current?.scrollToOffset({ offset: next * width, animated: true });
+    setIndex(next);
   };
+  const next = () => (isLast ? router.push('./onboarding-purpose' as any) : goTo(index + 1));
 
-  const handleNext = () => {
-    if (isLast) {
-      router.push('./onboarding-purpose' as any);
-    } else {
-      goTo(index + 1);
-    }
-  };
+  const sceneH = Math.round(height * 0.6);
 
   return (
-    <View style={[styles.container, { backgroundColor: slide.background }]}>
+    <View style={[styles.container, { backgroundColor: page }]}>
       <StatusBar barStyle="dark-content" />
 
-      <View style={[styles.visual, { paddingTop: insets.top + 56 }]}>
-        <Animated.View
-          style={{
-            opacity: sceneOpacity,
-            transform: [{ translateY: sceneRise.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
-          }}
-        >
-          <FlatIllustration name={slide.scene} width={Math.min(width - 40, 380)} animated />
-        </Animated.View>
-
-        <TouchableOpacity
-          onPress={() => router.replace('./sign-in' as any)}
-          style={[styles.skip, { top: insets.top + 12 }]}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.skipText}>Skip</Text>
-        </TouchableOpacity>
-      </View>
-
-      <Animated.View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: theme.sheet,
-            paddingBottom: insets.bottom + 24,
-            opacity: sheetRise,
-            transform: [{ translateY: sheetRise.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
-          },
-        ]}
-      >
-        <View style={styles.dots}>
-          {SLIDES.map((s, i) => (
-            <TouchableOpacity key={s.id} onPress={() => i !== index && goTo(i)} hitSlop={8} accessibilityLabel={`Slide ${i + 1}`}>
-              <View
-                style={[
-                  styles.dot,
-                  { backgroundColor: i === index ? theme.text : theme.dot },
-                  i === index && styles.dotActive,
-                ]}
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {slide.soon ? (
-          <View style={styles.soonTag}>
-            <Text style={styles.soonText}>{slide.soon}</Text>
+      <FlatList
+        ref={listRef}
+        data={SLIDES}
+        keyExtractor={(s) => s.id}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onScrollEnd}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        renderItem={({ item }) => (
+          <View style={{ width, height, backgroundColor: page, overflow: 'hidden' }}>
+            <Scene config={item.scene} width={width} height={sceneH} rise={rise} />
+            <View style={styles.words}>
+              {item.soon ? (
+                <View style={[styles.soon, { backgroundColor: item.accent }]}>
+                  <Text style={styles.soonText}>{item.soon}</Text>
+                </View>
+              ) : null}
+              <Text style={[styles.title, { color: text }]}>{item.title}</Text>
+              <Text style={[styles.body, { color: sub }]}>{item.body}</Text>
+            </View>
           </View>
-        ) : null}
+        )}
+      />
 
-        <Text style={[styles.title, { color: theme.text }]}>{slide.title}</Text>
-        <Text style={[styles.subtitle, { color: theme.subText }]}>{slide.subtitle}</Text>
-
-        <View style={styles.footer}>
-          {index > 0 ? (
-            <TouchableOpacity onPress={() => goTo(index - 1)} style={[styles.backButton, { borderColor: theme.border }]}>
-              <Text style={[styles.backText, { color: theme.text }]}>Back</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
-
-          <TouchableOpacity
-            onPress={handleNext}
-            style={[styles.nextButton, { backgroundColor: isDark ? Illo.amber : Illo.ink }]}
-          >
-            <Text style={[styles.nextText, { color: isDark ? Illo.ink : '#FFFFFF' }]}>
-              {isLast ? 'Get Started' : 'Next'}
-            </Text>
+      {/* the way on, together at the bottom */}
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
+        {isLast ? (
+          <TouchableOpacity onPress={next} activeOpacity={0.9} style={[styles.start, { backgroundColor: SLIDES[index].accent }]} accessibilityRole="button">
+            <Text style={styles.startText}>Get started</Text>
           </TouchableOpacity>
-        </View>
-      </Animated.View>
+        ) : (
+          <View style={styles.row}>
+            <TouchableOpacity onPress={() => router.replace('./sign-in' as any)} hitSlop={12} accessibilityRole="button" style={styles.side}>
+              <Text style={[styles.skip, { color: sub }]}>Skip</Text>
+            </TouchableOpacity>
+
+            <View style={styles.dots}>
+              {SLIDES.map((s, i) => (
+                <TouchableOpacity key={s.id} onPress={() => goTo(i)} hitSlop={10} accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}`}>
+                  <View style={[styles.dot, { backgroundColor: i === index ? SLIDES[index].accent : faint }, i === index && styles.dotOn]} />
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity onPress={next} hitSlop={12} accessibilityRole="button" style={[styles.side, { alignItems: 'flex-end' }]}>
+              <Text style={[styles.next, { color: isDark ? TEAL : NIGHT }]}>Next</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  visual: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skip: {
-    position: 'absolute',
-    right: 20,
-  },
-  skipText: {
-    color: Illo.ink,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  sheet: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingHorizontal: 24,
-    paddingTop: 22,
-  },
-  dots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 18,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  dotActive: {
-    width: 28,
-  },
-  soonTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: Illo.amber,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 14,
-    marginBottom: 10,
-  },
-  soonText: {
-    color: Illo.ink,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    lineHeight: 38,
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    marginBottom: 26,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  backButton: {
-    flex: 1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    borderWidth: 2,
-    alignItems: 'center',
-  },
-  backText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  nextButton: {
-    flex: 2,
-    paddingVertical: 13,
-    borderRadius: 12,
-    alignItems: 'center',
-    backgroundColor: Illo.ink,
-  },
-  nextText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
+  container: { flex: 1 },
+  words: { paddingHorizontal: 28, paddingTop: 26, alignItems: 'center' },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center' },
+  body: { fontSize: 16, lineHeight: 23, marginTop: 12, textAlign: 'center', maxWidth: 330 },
+  soon: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 12 },
+  soonText: { color: NIGHT, fontSize: 12.5, fontWeight: '800' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52 },
+  side: { width: 72 },
+  skip: { fontSize: 16, fontWeight: '600' },
+  next: { fontSize: 17, fontWeight: '800' },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dotOn: { width: 24 },
+  start: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  startText: { color: NIGHT, fontSize: 17, fontWeight: '800' },
 });

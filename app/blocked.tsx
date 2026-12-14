@@ -1,4 +1,5 @@
 import { Alert } from '@/components/AppAlert';
+import AvatarFallback from '@/components/AvatarFallback';
 import { Text } from '@/components/AppText';
 import EmptyState from '@/components/EmptyState';
 import InfoPage, { useInfoTheme } from '@/components/InfoPage';
@@ -84,9 +85,7 @@ export default function BlockedScreen() {
               {row.avatar ? (
                 <Image source={{ uri: row.avatar }} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatar, styles.avatarEmpty]}>
-                  <Text style={styles.avatarText}>{initials(row.name)}</Text>
-                </View>
+                <AvatarFallback seed={row.name || row.blockId} size={44} />
               )}
               <View style={{ flex: 1 }}>
                 <Text style={[styles.name, { color: t.text }]} numberOfLines={1}>

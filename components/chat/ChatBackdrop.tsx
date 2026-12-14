@@ -18,9 +18,9 @@ const PATHS = [
   'M83 81 L86.5 88 L90 82.5 L93.5 88 L97 81',
 ];
 
-export default function ChatBackdrop({ isDark }: { isDark: boolean }) {
-  const stroke = isDark ? '#00BCD4' : '#00838F';
-  const opacity = isDark ? 0.11 : 0.09;
+export default function ChatBackdrop({ isDark, color, opacity: strength }: { isDark: boolean; color?: string; opacity?: number }) {
+  const stroke = color ?? (isDark ? '#00BCD4' : '#00838F');
+  const opacity = strength ?? (isDark ? 0.11 : 0.09);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%">

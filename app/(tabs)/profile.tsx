@@ -1,4 +1,6 @@
 import { absoluteUrl } from '@/utils/mediaUrl';
+import { genderOf } from '@/constants/Avatars';
+import AvatarFallback from '@/components/AvatarFallback';
 import Colors from '@/constants/Colors';
 import { INSTAGRAM_IMPORT_ENABLED } from '@/constants/Features';
 import { getAllMyBookings } from '@/services/api/bookingsService';
@@ -181,9 +183,7 @@ export default function ProfileScreen() {
             {absoluteUrl(user?.profile_image || user?.avatar) ? (
               <Image source={{ uri: absoluteUrl(user?.profile_image || user?.avatar) }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={40} color={themeColors.subText} />
-              </View>
+              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={70} gender={genderOf((user as any)?.gender)} />
             )}
             <TouchableOpacity style={styles.editAvatarButton} onPress={() => router.push('/edit-profile')}>
               <Ionicons name="camera" size={16} color="#0F1419" />

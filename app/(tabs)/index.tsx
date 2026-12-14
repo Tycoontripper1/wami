@@ -2,6 +2,8 @@ import GuestPrompt from '@/components/GuestPrompt';
 import AppGuidance from '@/components/AppGuidance';
 import { Text, TextInput } from '@/components/AppText';
 import FilterSheet from '@/components/home/FilterSheet';
+import CategoryRow from '@/components/home/CategoryRow';
+import HomeHero from '@/components/home/HomeHero';
 import NearYouStrip, { NearCreative } from '@/components/home/NearYouStrip';
 import EmptyState from '@/components/EmptyState';
 import {
@@ -40,6 +42,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,6 +88,7 @@ export default function HomeScreen() {
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
   const { region, city, coordinates } = useLocation();
   const { signedIn, gate } = useAuthGate();
+  const { width: screenWidth } = useWindowDimensions();
 
   const [activeTab, setActiveTab] = useState<Tab>('For you');
   const [feed, setFeed] = useState<DiscoveryOffering[] | null>(null);
@@ -392,16 +396,9 @@ export default function HomeScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={Colors.light.primary} size="large" />
         </View>
-      ) : currentError ? (
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Oops, we can't find anything"
-          message="Something went wrong while loading. Please check your connection and try again."
-          onRetry={retry}
-        />
       ) : (
         <FlatList
-          data={items}
+          data={currentError ? [] : items}
           keyExtractor={(i) => i.key}
           renderItem={renderItem}
           ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
@@ -409,16 +406,32 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={Colors.light.primary} />}
           ListHeaderComponent={
-            activeTab === 'For you' && !searching && nearby.length > 0 ? (
-              <NearYouStrip
-                people={nearby}
-                onOpen={(p) => router.push(`/creator/${p.id}` as any)}
-                onSeeMap={() => router.push('/explore-map' as any)}
-              />
+            activeTab === 'For you' && !query.trim() ? (
+              <View>
+                {/* The welcome card and category drawings are for people browsing without an
+                    account ("Browse first"). Signed-in Home goes straight to their feed. */}
+                {!signedIn && category === null ? <HomeHero width={screenWidth - 32} onExplore={() => router.push('/explore-map' as any)} /> : null}
+                {!signedIn ? <CategoryRow active={category} onPick={setCategory} /> : null}
+                {!searching && nearby.length > 0 ? (
+                  <NearYouStrip
+                    people={nearby}
+                    onOpen={(p) => router.push(`/creator/${p.id}` as any)}
+                    onSeeMap={() => router.push('/explore-map' as any)}
+                  />
+                ) : null}
+              </View>
             ) : undefined
           }
           ListFooterComponent={
-            !hasContent ? (
+            currentError ? (
+              // The welcome card and categories above stay put; only the list says it failed.
+              <EmptyState
+                icon="cloud-offline-outline"
+                title="We couldn't load the feed"
+                message="Check your connection, then try again."
+                onRetry={retry}
+              />
+            ) : !hasContent ? (
               searching ? (
                 <EmptyState
                   icon="search-outline"

@@ -1,4 +1,5 @@
 import { formatAmountInput, parseAmount } from '@/utils/money';
+import AvatarFallback from '@/components/AvatarFallback';
 import Colors from '@/constants/Colors';
 import { respondToQuote } from '@/services/api/quotesService';
 import { Ionicons } from '@/components/FlatIcon';
@@ -114,9 +115,7 @@ export default function QuoteReceivedScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>
           <View style={styles.creativeRow}>
-            <View style={[styles.avatar, { backgroundColor: tc.input }]}>
-              <Ionicons name="person" size={24} color={tc.sub} />
-            </View>
+            <AvatarFallback seed={creativeName} size={48} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.creativeName, { color: tc.text }]}>{creativeName}</Text>
               <Text style={[styles.serviceText, { color: tc.sub }]}>{service}</Text>

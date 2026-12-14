@@ -1,4 +1,5 @@
 import { formatAmountInput } from '@/utils/money';
+import AvatarFallback from '@/components/AvatarFallback';
 import Colors from '@/constants/Colors';
 import { createBooking } from '@/services/api/bookingsService';
 import { createQuote } from '@/services/api/quotesService';
@@ -173,9 +174,7 @@ export default function QuoteRequestModal({
 
           {/* Creative Info */}
           <View style={[styles.creativeInfo, { backgroundColor: themeColors.cardBg }]}>
-            <View style={styles.avatarPlaceholder}>
-              <Ionicons name="person" size={24} color={themeColors.subText} />
-            </View>
+            <AvatarFallback seed={creative.name} size={50} />
             <View>
               <Text style={[styles.creativeName, { color: themeColors.text }]}>{creative.name}</Text>
               <Text style={[styles.creativeRole, { color: themeColors.subText }]}>{creative.role}</Text>

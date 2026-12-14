@@ -1,4 +1,5 @@
 import RoleBadge from '@/components/RoleBadge';
+import AvatarFallback from '@/components/AvatarFallback';
 import { roleOf } from '@/utils/accountRole';
 import { extractList } from '@/utils/extractList';
 import EmptyState from '@/components/EmptyState';
@@ -140,9 +141,7 @@ export default function MessagesScreen() {
           {avatar ? (
             <Image source={{ uri: avatar }} style={styles.avatar} resizeMode="cover" />
           ) : (
-            <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: themeColors.inputBg }]}>
-              <Ionicons name="person" size={24} color={themeColors.subText} />
-            </View>
+            <AvatarFallback seed={displayName(item) || item.id} size={56} />
           )}
         </View>
         <View style={styles.conversationInfo}>

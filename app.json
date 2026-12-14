@@ -55,12 +55,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/wami-splash.png",
+          "image": "./assets/images/wami-logo-white.png",
           "resizeMode": "contain",
           "backgroundColor": "#00BCD4",
           "imageWidth": 200,
           "dark": {
-            "image": "./assets/images/wami-splash.png",
+            "image": "./assets/images/wami-logo-white.png",
             "backgroundColor": "#0F1419"
           }
         }

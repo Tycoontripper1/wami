@@ -1,4 +1,5 @@
 import { useSelector } from 'react-redux';
+import AvatarFallback from '@/components/AvatarFallback';
 import type { RootState } from '@/store/store';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import { loadLocalProductPhotos, localProductPhoto } from '@/utils/localProductPhotos';
@@ -419,9 +420,7 @@ export default function ProductDetailScreen() {
           {/* Seller Info */}
           <View style={[styles.sellerCard, { backgroundColor: themeColors.cardBg }]}>
             <View style={styles.sellerInfo}>
-              <View style={styles.sellerAvatar}>
-                <Ionicons name="person" size={24} color={themeColors.subText} />
-              </View>
+              <AvatarFallback seed={product.sellerName || product.id} size={48} />
               <View style={styles.sellerTextContainer}>
                 <View style={styles.sellerNameRow}>
                   <Text style={[styles.sellerName, { color: themeColors.text }]}>

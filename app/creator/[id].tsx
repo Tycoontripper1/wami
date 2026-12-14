@@ -1,4 +1,6 @@
 import { Text } from '@/components/AppText';
+import { genderOf } from '@/constants/Avatars';
+import AvatarFallback from '@/components/AvatarFallback';
 import EmptyState from '@/components/EmptyState';
 import { ListingFeedCard, ListingData } from '@/components/feed/FeedCards';
 import { Ionicons } from '@/components/FlatIcon';
@@ -192,9 +194,7 @@ export default function CreatorScreen() {
             {avatar ? (
               <Image source={{ uri: avatar }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarEmpty, { backgroundColor: t.tile }]}>
-                <Text style={styles.avatarText}>{initials(creator.name)}</Text>
-              </View>
+              <AvatarFallback seed={creator.name} size={96} gender={genderOf((creator as any)?.gender)} />
             )}
             <View style={styles.nameRow}>
               <Text style={[styles.name, { color: t.text }]}>{creator.name}</Text>

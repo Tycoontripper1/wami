@@ -1,4 +1,6 @@
 import { absoluteUrl } from '@/utils/mediaUrl';
+import { genderOf } from '@/constants/Avatars';
+import AvatarFallback from '@/components/AvatarFallback';
 import WamiLoader from '@/components/WamiLoader';
 import { FloatingLabelInput } from '@/components/FloatingLabelInput';
 import Colors from '@/constants/Colors';
@@ -168,9 +170,7 @@ export default function EditProfileScreen() {
             {absoluteUrl(user?.profile_image || user?.avatar) ? (
               <Image source={{ uri: absoluteUrl(user?.profile_image || user?.avatar) }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={50} color={themeColors.subText} />
-              </View>
+              <AvatarFallback seed={user?.id ?? user?.email ?? user?.full_name} size={100} gender={genderOf((user as any)?.gender)} />
             )}
             {isUploadingImage && (
               <View style={styles.uploadingOverlay}>

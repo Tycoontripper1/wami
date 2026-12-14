@@ -1,4 +1,5 @@
 import { Text } from '@/components/AppText';
+import AvatarFallback from '@/components/AvatarFallback';
 import Colors from '@/constants/Colors';
 import { initials } from '@/utils/mediaUrl';
 import React from 'react';
@@ -40,9 +41,7 @@ export default function NearYouStrip({
             {p.image ? (
               <Image source={{ uri: p.image }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Text style={styles.initials}>{initials(p.name)}</Text>
-              </View>
+              <AvatarFallback seed={p.name || p.id} size={64} style={{ borderWidth: 2, borderColor: Colors.light.primary }} />
             )}
             <Text style={[styles.handle, { color: text }]} numberOfLines={1}>
               {p.username ? `@${p.username}` : p.name}

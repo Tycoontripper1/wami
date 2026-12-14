@@ -1,4 +1,5 @@
 import ChatBackdrop from '@/components/chat/ChatBackdrop';
+import AvatarFallback from '@/components/AvatarFallback';
 import MessageBubble from '@/components/chat/MessageBubble';
 import OfferCard from '@/components/chat/OfferCard';
 import RoleBadge from '@/components/RoleBadge';
@@ -246,9 +247,7 @@ export default function ChatScreen() {
         {recipientAvatar ? (
           <Image source={{ uri: recipientAvatar }} style={styles.headerAvatar} />
         ) : (
-          <View style={[styles.headerAvatar, { backgroundColor: themeColors.inputBg, alignItems: 'center', justifyContent: 'center' }]}>
-            <Ionicons name="person" size={20} color={themeColors.subText} />
-          </View>
+          <AvatarFallback seed={recipientName || params.id} size={40} />
         )}
         <View style={styles.headerInfo}>
           <Text style={[styles.headerName, { color: themeColors.text }]} numberOfLines={1}>{recipientName}</Text>

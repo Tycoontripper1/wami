@@ -1,4 +1,5 @@
 import { useAuthGate } from '@/hooks/useAuthGate';
+import AvatarFallback from '@/components/AvatarFallback';
 import { extractList } from '@/utils/extractList';
 import AnimatedHeart from '@/components/AnimatedHeart';
 import BookingModal from '@/components/BookingModal';
@@ -461,9 +462,7 @@ export default function ProfileScreen() {
                   {review.avatar ? (
                     <Image source={{ uri: review.avatar }} style={styles.reviewAvatar} />
                   ) : (
-                    <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder, { backgroundColor: themeColors.imagePlaceholder }]}>
-                      <Ionicons name="person" size={18} color={themeColors.subText} />
-                    </View>
+                    <AvatarFallback seed={review.userName || review.id} size={36} />
                   )}
                   <View style={styles.reviewUserMeta}>
                     <View style={styles.reviewUserTopRow}>
