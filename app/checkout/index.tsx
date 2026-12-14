@@ -2,6 +2,9 @@ import { Alert } from '@/components/AppAlert';
 import { Text } from '@/components/AppText';
 import { AddressSheet, Destination, PhoneSheet } from '@/components/checkout/CheckoutSheets';
 import { Ionicons } from '@/components/FlatIcon';
+import ZigzagBackdrop from '@/components/ZigzagBackdrop';
+import { categoryArt, ICON_ART } from '@/constants/IconArt';
+import { STEP_ART } from '@/constants/StepArt';
 import EmptyState from '@/components/EmptyState';
 import Colors from '@/constants/Colors';
 import {
@@ -34,11 +37,15 @@ import {
   TouchableOpacity,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 type Phase = 'form' | 'awaiting';
+
+const HERO = 184;
+const naira = (n: number) => `₦${n.toLocaleString()}`;
 
 const PAID = ['paid', 'success', 'successful'];
 
@@ -49,6 +56,7 @@ const PAID = ['paid', 'success', 'successful'];
 export default function CheckoutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
   const params = useLocalSearchParams<{ orderId?: string }>();
   const user = useSelector((s: RootState) => s.auth.user) as any;
@@ -78,12 +86,12 @@ export default function CheckoutScreen() {
   const [busy, setBusy] = useState(false);
   const checking = useRef(false);
 
+  // White screen, with soft grey blocks to group things. No lines.
   const t = {
-    bg: isDark ? '#0A0A0A' : '#F8F9FA',
-    card: isDark ? '#1C1C1E' : '#FFFFFF',
-    text: isDark ? '#FFFFFF' : '#0A0A0A',
-    sub: isDark ? '#8E8E93' : '#6B7280',
-    border: isDark ? '#2C2C2E' : '#E5E7EB',
+    bg: isDark ? '#000000' : '#FFFFFF',
+    card: isDark ? '#1A1A1A' : '#F5F7F8',
+    text: isDark ? '#FFFFFF' : '#0F1419',
+    sub: isDark ? '#9AA5AD' : '#5E6670',
   };
 
   const load = useCallback(async () => {
@@ -259,10 +267,18 @@ export default function CheckoutScreen() {
     );
   }
 
+  // What the receipt adds up: the server's quote where there is one.
+  const charges = !orderTotal && quote
+    ? [
+        { label: 'Items', value: naira(quote.subtotal) },
+        { label: 'Delivery', value: quote.shipping > 0 ? naira(quote.shipping) : 'Free' },
+        ...(quote.tax > 0 ? [{ label: 'Fees', value: naira(quote.tax) }] : []),
+      ]
+    : [];
   return (
     <KeyboardAvoidingView style={[styles.container, { backgroundColor: t.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: t.card, borderBottomColor: t.border }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.back} accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={t.text} />
         </TouchableOpacity>
@@ -270,51 +286,68 @@ export default function CheckoutScreen() {
         <View style={styles.back} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {/* What you are buying */}
-        <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={[styles.label, { color: t.sub }]}>Your order</Text>
-          {lines.length === 0 ? (
-            <Text style={{ color: t.sub, marginTop: 8 }}>Nothing here yet.</Text>
-          ) : (
-            lines.map((l) => (
-              <View key={l.id} style={styles.item}>
-                {l.image ? (
-                  <Image source={{ uri: l.image }} style={styles.thumb} />
-                ) : (
-                  <View style={[styles.thumb, styles.thumbEmpty]}>
-                    <Ionicons name="bag" size={22} color={Colors.light.primary} accent="#FFA000" />
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemName, { color: t.text }]} numberOfLines={2}>{l.name}</Text>
-                  <Text style={{ color: t.sub, fontSize: 13, marginTop: 2 }}>Qty {l.quantity}</Text>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {/* What you are paying for: your things as framed prints on the zigzag */}
+        <View style={styles.hero}>
+          <ZigzagBackdrop width={width - 32} height={HERO} band="#FFC233" />
+          <View style={styles.heroBody}>
+            <View style={styles.prints}>
+              {lines.slice(0, 3).map((l, i) => (
+                <View key={l.id} style={[styles.print, { transform: [{ rotate: `${lines.length === 1 ? -5 : (i - (Math.min(lines.length, 4) - 1) / 2) * 7}deg` }], marginLeft: i ? -14 : 0 }]}>
+                  {l.image ? (
+                    <Image source={{ uri: l.image }} style={styles.photo} />
+                  ) : (
+                    <View style={[styles.photo, styles.noPhoto]}>
+                      <Image source={categoryArt(l.name)} style={styles.drawing} />
+                    </View>
+                  )}
+                  {l.quantity > 1 ? (
+                    <View style={styles.count}>
+                      <Text style={styles.countText}>×{l.quantity}</Text>
+                    </View>
+                  ) : null}
                 </View>
-                <Text style={[styles.itemPrice, { color: t.text }]}>₦{(l.price * l.quantity).toLocaleString()}</Text>
-              </View>
-            ))
-          )}
-          <View style={[styles.divider, { backgroundColor: t.border }]} />
-          <View style={styles.row}>
-            <Text style={{ color: t.sub, fontSize: 15 }}>{orderTotal || quote ? 'Total' : 'Subtotal'}</Text>
-            <Text style={[styles.total, { color: t.text }]}>₦{total.toLocaleString()}</Text>
+              ))}
+              {lines.length > 3 ? (
+                <View style={[styles.print, { transform: [{ rotate: '10deg' }], marginLeft: -14 }]}>
+                  <View style={[styles.photo, styles.more]}>
+                    <Text style={styles.moreText}>+{lines.length - 3}</Text>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.heroTotal}>{naira(total)}</Text>
+            <Text style={styles.heroSub}>{orderTotal || quote ? 'to pay' : 'before delivery and fees'}</Text>
           </View>
-          {!orderTotal && quote ? (
-            <Text style={{ color: t.sub, fontSize: 13, marginTop: 6 }}>
-              Items ₦{quote.subtotal.toLocaleString()} · Delivery {quote.shipping > 0 ? `₦${quote.shipping.toLocaleString()}` : 'free'}
-              {quote.tax > 0 ? ` · Fees ₦${quote.tax.toLocaleString()}` : ''}
-            </Text>
-          ) : null}
-          {!orderTotal && !quote ? (
-            <Text style={{ color: t.sub, fontSize: 12, marginTop: 6 }}>Delivery and any fees are worked out when you place the order. You will see the final total on the payment page.</Text>
-          ) : null}
+        </View>
+
+        <View style={styles.items}>
+          {lines.length === 0 ? <Text style={{ color: t.sub }}>Nothing here yet.</Text> : null}
+          {lines.map((l) => (
+            <View key={l.id} style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.itemName, { color: t.text }]} numberOfLines={1}>{l.name}</Text>
+                <Text style={[styles.itemSub, { color: l.listedPrice ? '#1F9D73' : t.sub }]} numberOfLines={1}>
+                  {l.quantity} × {naira(l.price)}
+                  {l.listedPrice ? <Text style={[styles.was, { color: t.sub }]}>  {naira(l.listedPrice)}</Text> : null}
+                </Text>
+              </View>
+              <Text style={[styles.itemPrice, { color: t.text }]}>{naira(l.price * l.quantity)}</Text>
+            </View>
+          ))}
+          {charges.filter((c) => c.label !== 'Items').map((c) => (
+            <View key={c.label} style={styles.row}>
+              <Text style={[styles.itemName, { color: t.text }]}>{c.label}</Text>
+              <Text style={[styles.itemPrice, { color: c.value === 'Free' ? '#1F9D73' : t.text }]}>{c.value}</Text>
+            </View>
+          ))}
         </View>
 
         {/* Where it goes and who to call: only before the order exists */}
         {!orderId ? (
-          <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border, paddingVertical: 4 }]}>
+          <View style={[styles.card, { backgroundColor: t.card }]}>
             <TouchableOpacity style={styles.summaryRow} onPress={() => setShowAddress(true)} activeOpacity={0.7}>
-              <Ionicons name="location" size={22} color={Colors.light.primary} accent="#FFA000" />
+              <Image source={ICON_ART.pin} style={styles.icon} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.rowLabel, { color: t.sub }]}>Deliver to</Text>
                 {destination ? (
@@ -322,52 +355,59 @@ export default function CheckoutScreen() {
                     {destination.label ? `${destination.label} · ` : ''}{destination.line1}, {destination.city}
                   </Text>
                 ) : (
-                  <Text style={[styles.rowValue, { color: Colors.light.primary }]}>Add a delivery address</Text>
+                  <Text style={[styles.rowValue, styles.missing]}>Add a delivery address</Text>
                 )}
               </View>
-              <Ionicons name="chevron-forward" size={20} color={t.sub} />
+              <Ionicons name="chevron-forward" size={18} color={t.sub} />
             </TouchableOpacity>
-            <View style={[styles.divider, { backgroundColor: t.border, marginVertical: 0 }]} />
             <TouchableOpacity style={styles.summaryRow} onPress={() => setShowPhone(true)} activeOpacity={0.7}>
-              <Ionicons name="call" size={22} color={Colors.light.primary} accent="#FFA000" />
+              <Image source={ICON_ART.phone} style={styles.icon} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.rowLabel, { color: t.sub }]}>Contact</Text>
-                <Text style={[styles.rowValue, { color: phone ? t.text : Colors.light.primary }]}>{phone || 'Add a phone number'}</Text>
+                <Text style={[styles.rowLabel, { color: t.sub }]}>Call me on</Text>
+                <Text style={[styles.rowValue, phone ? { color: t.text } : styles.missing]}>{phone || 'Add a phone number'}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={t.sub} />
+              <Ionicons name="chevron-forward" size={18} color={t.sub} />
             </TouchableOpacity>
           </View>
         ) : null}
 
         {phase === 'awaiting' ? (
-          <View style={[styles.card, { backgroundColor: Colors.light.primary + '15', borderColor: Colors.light.primary }]}>
-            <Text style={{ color: t.text, fontSize: 14, lineHeight: 20 }}>
-              Finished paying? Tap below and we will check. If you closed the payment page, you can open it again.
-            </Text>
-            <TouchableOpacity style={[styles.secondary, { borderColor: t.border }]} onPress={() => checkPayment(false)} disabled={busy}>
-              {busy ? <ActivityIndicator color={Colors.light.primary} /> : <Text style={[styles.secondaryText, { color: Colors.light.primary }]}>I have paid, check now</Text>}
+          <View style={[styles.card, styles.waiting, { backgroundColor: t.card }]}>
+            <View style={styles.summaryRow}>
+              <Image source={STEP_ART.clock} style={styles.icon} />
+              <Text style={[styles.waitingText, { color: t.text }]}>Finished paying? We will check for you.</Text>
+            </View>
+            <TouchableOpacity style={styles.secondary} onPress={() => checkPayment(false)} disabled={busy}>
+              {busy ? <ActivityIndicator color="#00838F" /> : <Text style={styles.secondaryText}>I have paid, check now</Text>}
             </TouchableOpacity>
           </View>
         ) : null}
+
+        <Text style={[styles.heading, { color: t.text }]}>Your money is safe</Text>
+        <View style={styles.journey}>
+          {[
+            { art: STEP_ART.coins, text: 'You pay' },
+            { art: ICON_ART.shield, text: 'Wami holds it' },
+            { art: STEP_ART.house, text: 'It arrives, they get paid' },
+          ].map((step) => (
+            <View key={step.text} style={styles.step}>
+              <View style={[styles.stepTile, { backgroundColor: t.card }]}>
+                <Image source={step.art} style={styles.stepArt} />
+              </View>
+              <Text style={[styles.stepText, { color: t.sub }]}>{step.text}</Text>
+            </View>
+          ))}
+        </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: t.card, borderTopColor: t.border }]}>
-        <View style={styles.footerRow}>
-          <View>
-            <Text style={{ color: t.sub, fontSize: 12 }}>{orderTotal || quote ? 'Total' : 'Subtotal'}</Text>
-            <Text style={[styles.footerTotal, { color: t.text }]}>₦{total.toLocaleString()}</Text>
-          </View>
-          <TouchableOpacity style={[styles.primary, styles.payBtn, busy && { opacity: 0.6 }]} onPress={pay} disabled={busy}>
-            {busy && phase === 'form' ? (
-              <ActivityIndicator color="#0F1419" />
-            ) : (
-              <Text style={styles.primaryText}>{phase === 'awaiting' ? 'Open payment page' : 'Pay now'}</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-        <Text style={{ color: t.sub, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
-          You pay on a secure page. Wami holds the money until your order is delivered.
-        </Text>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <TouchableOpacity style={[styles.primary, busy && { opacity: 0.6 }]} onPress={pay} disabled={busy}>
+          {busy && phase === 'form' ? (
+            <ActivityIndicator color="#0F1419" />
+          ) : (
+            <Text style={styles.primaryText}>{phase === 'awaiting' ? 'Open payment page' : `Pay ${naira(total)}`}</Text>
+          )}
+        </TouchableOpacity>
       </View>
 
       <AddressSheet
@@ -391,28 +431,45 @@ export default function CheckoutScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
   back: { width: 40, height: 40, justifyContent: 'center' },
-  title: { fontSize: 17, fontWeight: '700' },
-  card: { borderRadius: 16, padding: 16, borderWidth: 1 },
-  label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-  thumb: { width: 52, height: 52, borderRadius: 10 },
-  thumbEmpty: { backgroundColor: '#E3F7FA', alignItems: 'center', justifyContent: 'center' },
-  itemName: { fontSize: 14, fontWeight: '600' },
-  itemPrice: { fontSize: 14, fontWeight: '700' },
-  divider: { height: 1, marginVertical: 14 },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  title: { fontSize: 18, fontWeight: '800' },
+  card: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 },
+  heading: { fontSize: 16, fontWeight: '800', marginTop: 8 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  icon: { width: 36, height: 36 },
   rowLabel: { fontSize: 12, fontWeight: '600' },
-  rowValue: { fontSize: 15, fontWeight: '700', marginTop: 2 },
-  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  footerTotal: { fontSize: 22, fontWeight: '800' },
-  payBtn: { flex: 1, maxWidth: 220 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { fontSize: 20, fontWeight: '800' },
-  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
+  rowValue: { fontSize: 15, fontWeight: '700', marginTop: 1 },
+  missing: { color: '#00838F' },
+  items: { gap: 12, paddingHorizontal: 4, paddingVertical: 4 },
+  hero: { height: HERO, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFB300' },
+  heroBody: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  prints: { flexDirection: 'row', marginBottom: 10 },
+  print: { padding: 4, borderRadius: 12, backgroundColor: '#FFFFFF', shadowColor: '#0F1419', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
+  photo: { width: 70, height: 70, borderRadius: 9 },
+  noPhoto: { backgroundColor: '#E8FAFC', alignItems: 'center', justifyContent: 'center' },
+  drawing: { width: 52, height: 52 },
+  more: { backgroundColor: '#0A3A44', alignItems: 'center', justifyContent: 'center' },
+  moreText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
+  count: { position: 'absolute', top: -8, left: -6, backgroundColor: '#0A3A44', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  countText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  heroTotal: { fontSize: 32, fontWeight: '900', color: '#0F1419' },
+  heroSub: { fontSize: 13, fontWeight: '700', color: '#5C3D00' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  itemName: { fontSize: 14, fontWeight: '700' },
+  itemSub: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  was: { textDecorationLine: 'line-through', fontWeight: '500' },
+  itemPrice: { fontSize: 14, fontWeight: '800' },
+  journey: { flexDirection: 'row', gap: 10 },
+  step: { flex: 1, alignItems: 'center', gap: 6 },
+  stepTile: { alignSelf: 'stretch', height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepArt: { width: 42, height: 42 },
+  stepText: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  waiting: { paddingBottom: 14 },
+  waitingText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  secondary: { height: 40, borderRadius: 10, backgroundColor: '#E3F7FA', alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontSize: 14, fontWeight: '700', color: '#00838F' },
+  footer: { paddingHorizontal: 16, paddingTop: 8 },
   primary: { height: 48, borderRadius: 12, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontSize: 16, fontWeight: '700', color: '#0F1419' },
-  secondary: { height: 44, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
-  secondaryText: { fontSize: 15, fontWeight: '700' },
+  primaryText: { fontSize: 16, fontWeight: '800', color: '#0F1419' },
 });

@@ -1,5 +1,6 @@
 import PullRefresh from '@/components/PullRefresh';
 import { Alert } from '@/components/AppAlert';
+import CartTicket from '@/components/cart/CartTicket';
 import { Text } from '@/components/AppText';
 import EmptyState from '@/components/EmptyState';
 import { Ionicons } from '@/components/FlatIcon';
@@ -29,7 +30,7 @@ export default function CartScreen() {
   const [quote, setQuote] = useState<CartQuote | null>(null);
 
   const t = {
-    bg: isDark ? '#000' : '#fff',
+    bg: isDark ? '#000' : '#EFF2F4',
     card: isDark ? '#1A1A1A' : '#F5F7F8',
     text: isDark ? '#fff' : '#0F1419',
     sub: isDark ? '#9AA5AD' : '#5E6670',
@@ -108,6 +109,9 @@ export default function CartScreen() {
     };
   }, [signedIn, cartKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // what the negotiated prices take off the listed ones
+  const saved = lines.reduce((sum, l) => sum + (l.listedPrice ? (l.listedPrice - l.price) * l.quantity : 0), 0);
+
   const checkout = () => router.push('/checkout' as any);
 
   return (
@@ -136,53 +140,19 @@ export default function CartScreen() {
           <FlatList
             data={lines}
             keyExtractor={(l) => l.id}
-            contentContainerStyle={{ padding: 16, gap: 12 }}
+            contentContainerStyle={{ padding: 16, gap: 10 }}
             refreshControl={<PullRefresh onRefresh={load} />}
             renderItem={({ item }) => (
-              <View style={[styles.line, { backgroundColor: t.card }]}>
-                {item.image ? (
-                  <Image source={{ uri: item.image }} style={styles.thumb} />
-                ) : (
-                  <View style={[styles.thumb, styles.thumbEmpty]}>
-                    <Ionicons name="bag" size={26} color={Colors.light.primary} accent="#FFA000" />
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.name, { color: t.text }]} numberOfLines={2}>{item.name}</Text>
-                  <Text style={[styles.price, { color: Colors.light.primary }]}>
-                    ₦{item.price.toLocaleString()}
-                    {item.listedPrice ? (
-                      <Text style={{ color: t.sub, fontSize: 13, fontWeight: '500', textDecorationLine: 'line-through' }}>  ₦{item.listedPrice.toLocaleString()}</Text>
-                    ) : null}
-                  </Text>
-                  {item.listedPrice ? <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Your accepted offer</Text> : null}
-                  <View style={styles.qtyRow}>
-                    <TouchableOpacity
-                      style={[styles.qtyBtn, { borderColor: t.border }, item.quantity <= 1 && { opacity: 0.4 }]}
-                      onPress={() => change(item, item.quantity - 1)}
-                      disabled={item.quantity <= 1 || busyId === item.id}
-                      accessibilityLabel="Fewer"
-                    >
-                      <Ionicons name="remove" size={18} color={t.text} />
-                    </TouchableOpacity>
-                    <Text style={[styles.qty, { color: t.text }]}>{item.quantity}</Text>
-                    <TouchableOpacity
-                      style={[styles.qtyBtn, { borderColor: t.border }]}
-                      onPress={() => change(item, item.quantity + 1)}
-                      disabled={busyId === item.id}
-                      accessibilityLabel="More"
-                    >
-                      <Ionicons name="add" size={18} color={t.text} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-                <TouchableOpacity onPress={() => remove(item)} style={styles.trash} accessibilityLabel="Remove">
-                  <Ionicons name="trash" size={20} color="#E5533F" />
-                </TouchableOpacity>
-              </View>
+              <CartTicket
+                line={item}
+                busy={busyId === item.id}
+                isDark={isDark}
+                onQuantity={(quantity) => change(item, quantity)}
+                onRemove={() => remove(item)}
+              />
             )}
           />
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 16, borderTopColor: t.border, backgroundColor: t.bg }]}>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF' }]}>
             <View style={styles.totalRow}>
               <Text style={{ color: t.sub, fontSize: 15 }}>Subtotal</Text>
               <Text style={[styles.total, { color: t.text, fontSize: quote ? 16 : 20 }]}>₦{(quote?.subtotal || subtotal).toLocaleString()}</Text>
@@ -198,6 +168,9 @@ export default function CartScreen() {
                   <Text style={[styles.total, { color: t.text }]}>₦{quote.total.toLocaleString()}</Text>
                 </View>
               </>
+            ) : null}
+            {saved > 0 ? (
+              <Text style={styles.saved}>Your agreed price saves you ₦{saved.toLocaleString()}</Text>
             ) : null}
             <TouchableOpacity style={styles.checkout} onPress={checkout}>
               <Text style={styles.checkoutText}>Checkout</Text>
@@ -215,18 +188,10 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '800' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  line: { flexDirection: 'row', gap: 12, borderRadius: 16, padding: 12, alignItems: 'center' },
-  thumb: { width: 76, height: 76, borderRadius: 12 },
-  thumbEmpty: { backgroundColor: '#E3F7FA', alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 15, fontWeight: '700' },
-  price: { fontSize: 15, fontWeight: '800', marginTop: 2 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  qtyBtn: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  qty: { fontSize: 15, fontWeight: '700', minWidth: 18, textAlign: 'center' },
-  trash: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  footer: { paddingHorizontal: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  footer: { paddingHorizontal: 16, paddingTop: 14, borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: '#0F1419', shadowOpacity: 0.09, shadowRadius: 14, shadowOffset: { width: 0, height: -4 }, elevation: 12 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   total: { fontSize: 20, fontWeight: '800' },
+  saved: { fontSize: 13, fontWeight: '700', color: '#1F9D73', textAlign: 'center', marginBottom: 10 },
   checkout: { height: 48, borderRadius: 12, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center' },
   checkoutText: { fontSize: 16, fontWeight: '700', color: '#0F1419' },
 });

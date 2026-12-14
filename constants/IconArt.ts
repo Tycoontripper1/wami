@@ -7,13 +7,15 @@ export const ICON_ART = {
   city: require('@/assets/icons/city.png'),
   notifications: require('@/assets/icons/notifications.png'),
   cart: require('@/assets/icons/cart.png'),
+  phone: require('@/assets/icons/phone.png'),
+  shield: require('@/assets/icons/shield.png'),
 } as const;
 
 const CATEGORY: Array<[RegExp, number]> = [
   [/photo|video/i, require('@/assets/icons/cat-camera.png')],
   [/hair|barb|braid/i, require('@/assets/icons/cat-scissors.png')],
   [/food|cake|bak|cater/i, require('@/assets/icons/cat-cake.png')],
-  [/fashion|cloth|tailor|wear/i, require('@/assets/icons/cat-shirt.png')],
+  [/fashion|cloth|tailor|wear|shirt|dress|gown|ankara/i, require('@/assets/icons/cat-shirt.png')],
   [/shoe|sneaker|loafer|sandal|slipper|slide|boot/i, require('@/assets/icons/cat-shoe.png')],
   [/makeup|beauty|nail/i, require('@/assets/icons/cat-lipstick.png')],
   [/event|plan/i, require('@/assets/icons/cat-gift.png')],

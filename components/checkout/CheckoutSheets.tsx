@@ -1,16 +1,18 @@
-import { Text } from '@/components/AppText';
-import { FloatingLabelInput } from '@/components/FloatingLabelInput';
+import { Text, TextInput } from '@/components/AppText';
 import { Ionicons } from '@/components/FlatIcon';
 import Colors from '@/constants/Colors';
+import { ICON_ART } from '@/constants/IconArt';
 import { SavedAddress, hasAddress, saveAddress } from '@/utils/addressBook';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   StyleSheet,
+  TextInputProps,
   TouchableOpacity,
   View,
   useColorScheme,
@@ -32,20 +34,44 @@ function useSheetTheme() {
     card: isDark ? '#2A2A2D' : '#F5F7F8',
     text: isDark ? '#FFFFFF' : '#0F1419',
     sub: isDark ? '#9AA5AD' : '#5E6670',
-    border: isDark ? '#3A3A3C' : '#E3E7EA',
+    focus: isDark ? '#12343A' : '#E3F7FA',
   };
 }
 
-function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+/* A soft filled field with its name above it. No outline: it tints while you type. */
+function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const t = useSheetTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLabel, { color: focused ? '#00838F' : t.sub }]}>{label}</Text>
+      <TextInput
+        {...props}
+        style={[
+          styles.input,
+          { color: t.text, backgroundColor: focused ? t.focus : t.card },
+          Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null,
+        ]}
+        placeholderTextColor={t.sub}
+        selectionColor={Colors.light.primary}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+      />
+    </View>
+  );
+}
+
+function Sheet({ visible, onClose, title, art, children }: { visible: boolean; onClose: () => void; title: string; art: number; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const t = useSheetTheme();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: t.bg, paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.handle} />
           <View style={styles.titleRow}>
+            <Image source={art} style={styles.art} />
             <Text style={[styles.title, { color: t.text }]}>{title}</Text>
             <TouchableOpacity onPress={onClose} accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={24} color={t.sub} />
@@ -117,11 +143,11 @@ export function AddressSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={adding ? 'New address' : 'Deliver to'}>
+    <Sheet visible={visible} onClose={onClose} art={ICON_ART.pin} title={adding ? 'New address' : 'Deliver to'}>
       {adding ? (
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <FloatingLabelInput label="Street address *" value={line1} onChangeText={setLine1} placeholder="House number and street" />
-          <FloatingLabelInput label="City *" value={city} onChangeText={setCity} placeholder="e.g. Lagos" />
+          <Field label="Street address" value={line1} onChangeText={setLine1} placeholder="House number and street" autoCapitalize="words" autoComplete="street-address" />
+          <Field label="City" value={city} onChangeText={setCity} placeholder="e.g. Lagos" autoCapitalize="words" returnKeyType="done" onSubmitEditing={useNew} />
           <TouchableOpacity style={styles.checkRow} onPress={() => setRemember((v) => !v)}>
             <Ionicons name={remember ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={remember ? Colors.light.primary : t.sub} />
             <Text style={{ color: t.text, fontSize: 15 }}>Save for next time</Text>
@@ -201,8 +227,8 @@ export function PhoneSheet({
   }, [visible, phone]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Contact number">
-      <FloatingLabelInput label="Phone number *" value={value} onChangeText={setValue} keyboardType="phone-pad" placeholder="So the seller can reach you" />
+    <Sheet visible={visible} onClose={onClose} art={ICON_ART.phone} title="Contact number">
+      <Field label="Phone number" value={value} onChangeText={setValue} keyboardType="phone-pad" autoComplete="tel" placeholder="So the seller can reach you" />
       <Text style={{ color: t.sub, fontSize: 13, marginBottom: 14 }}>This only changes the number for this order.</Text>
       <TouchableOpacity
         style={[styles.primary, !value.trim() && { opacity: 0.5 }]}
@@ -227,8 +253,12 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 12, maxHeight: '88%' },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#8E8E93', alignSelf: 'center', marginBottom: 12 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  title: { fontSize: 20, fontWeight: '800' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
+  art: { width: 38, height: 38 },
+  title: { flex: 1, fontSize: 20, fontWeight: '800' },
+  field: { marginBottom: 12 },
+  fieldLabel: { fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  input: { height: 46, borderRadius: 10, paddingHorizontal: 14, fontSize: 15 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 2 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 12 },
