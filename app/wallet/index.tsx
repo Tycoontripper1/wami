@@ -1,4 +1,5 @@
 import Sticker from '@/components/Sticker';
+import PullRefresh from '@/components/PullRefresh';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import { extractList } from '@/utils/extractList';
 import SalesChart, { SalesChartPoint } from '@/components/analytics/SalesChart';
@@ -75,8 +76,8 @@ export default function WalletScreen() {
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
-  const loadWallet = useCallback(async () => {
-    setIsLoadingWallet(true);
+  const loadWallet = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoadingWallet(true);
     try {
       const [walletRes, txnsRes] = await Promise.all([
         getSellerWallet(),
@@ -169,6 +170,7 @@ export default function WalletScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 10 }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={<PullRefresh onRefresh={() => loadWallet(true)} progressViewOffset={insets.top} />}
       >
         {/* Header */}
         <View style={styles.simpleHeader}>

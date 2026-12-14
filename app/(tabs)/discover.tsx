@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import AnimatedHeart from '@/components/AnimatedHeart';
 import CartButton from '@/components/CartButton';
 import EmptyState from '@/components/EmptyState';
@@ -234,7 +235,11 @@ export default function DiscoverScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={{ height: insets.top > 20 ? insets.top : 8 }} />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<PullRefresh onRefresh={loadShop} />}
+      >
         <View style={[styles.headerRow, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.pageTitle, { color: themeColors.text }]}>Shop</Text>

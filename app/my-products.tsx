@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { formatAmountInput, parseAmount } from '@/utils/money';
 import WamiLoader from '@/components/WamiLoader';
 import EmptyState from '@/components/EmptyState';
@@ -117,8 +118,8 @@ export default function MyProductsScreen() {
     tile: isDark ? '#12333B' : '#E3F7FA',
   };
 
-  const loadMyItems = useCallback(async () => {
-    setIsLoading(true);
+  const loadMyItems = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       const [mine, all] = await Promise.all([
@@ -131,8 +132,8 @@ export default function MyProductsScreen() {
       setItems(offerings.map((o) => toItem(o, products)));
     } catch (error) {
       console.error('Failed to load my items:', error);
-      setItems([]);
-      setHasError(true);
+      if (quiet !== true) setItems([]);
+      if (quiet !== true) setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -421,6 +422,7 @@ export default function MyProductsScreen() {
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 110 }]}
+          refreshControl={<PullRefresh onRefresh={() => loadMyItems(true)} />}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState

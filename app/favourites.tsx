@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { extractList } from '@/utils/extractList';
 import AvatarFallback from '@/components/AvatarFallback';
 import FlatIllustration from '@/components/illustrations/FlatIllustration';
@@ -49,8 +50,8 @@ export default function FavouritesScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
-  const loadSaved = useCallback(async () => {
-    setIsLoading(true);
+  const loadSaved = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       const res = await getSavedOfferings();
@@ -80,8 +81,8 @@ export default function FavouritesScreen() {
         setFavorites(localFavorites as FavoriteItem[]);
       } else {
         console.error('Failed to load saved offerings:', error);
-        setFavorites([]);
-        setHasError(true);
+        if (quiet !== true) setFavorites([]);
+        if (quiet !== true) setHasError(true);
       }
     } finally {
       setIsLoading(false);
@@ -180,16 +181,16 @@ export default function FavouritesScreen() {
           message="Something went wrong while loading your favourites. Please check your connection and try again."
           onRetry={loadSaved}
         />
-      ) : favorites.length > 0 ? (
+      ) : (
         <FlatList
           data={favorites}
           renderItem={renderSavedItem}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContainer}
+          contentContainerStyle={[styles.listContainer, { flexGrow: 1 }]}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<EmptyState />}
+          refreshControl={<PullRefresh onRefresh={() => loadSaved(true)} />}
         />
-      ) : (
-        <EmptyState />
       )}
     </View>
   );

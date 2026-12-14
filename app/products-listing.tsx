@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { ApiCategory, FALLBACK_CATEGORIES, getCategories } from '@/services/api/categoriesService';
 import { loadLocalProductPhotos, localProductPhoto } from '@/utils/localProductPhotos';
 import { extractList } from '@/utils/extractList';
@@ -67,8 +68,8 @@ export default function ProductsListingScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
-  const loadProducts = useCallback(async () => {
-    setIsLoading(true);
+  const loadProducts = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       await loadLocalProductPhotos();
@@ -83,8 +84,8 @@ export default function ProductsListingScreen() {
       );
     } catch (error) {
       console.error('Failed to load products:', error);
-      setProducts([]);
-      setHasError(true);
+      if (quiet !== true) setProducts([]);
+      if (quiet !== true) setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -244,6 +245,7 @@ export default function ProductsListingScreen() {
           numColumns={2}
           contentContainerStyle={styles.listContent}
           columnWrapperStyle={styles.row}
+          refreshControl={<PullRefresh onRefresh={() => loadProducts(true)} />}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState icon="basket-outline" title="No products available yet" />

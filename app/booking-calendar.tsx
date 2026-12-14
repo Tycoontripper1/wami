@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import EmptyState from '@/components/EmptyState';
 import Colors from '@/constants/Colors';
 import { ApiBooking, getBookingsCalendar } from '@/services/api/bookingsService';
@@ -48,8 +49,8 @@ export default function BookingCalendarScreen() {
     border: isDark ? '#2C2C2E' : '#E5E7EB',
   };
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     setErrorMessage(null);
     try {
@@ -59,7 +60,7 @@ export default function BookingCalendarScreen() {
       setBookings(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
       console.error('Failed to load booking calendar:', error);
-      setHasError(true);
+      if (quiet !== true) setHasError(true);
       setErrorMessage(isCreativeOnlyRestriction(error) ? CREATIVE_ONLY_RESTRICTION_MESSAGE : null);
     } finally {
       setIsLoading(false);
@@ -112,7 +113,7 @@ export default function BookingCalendarScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: insets.bottom + 32 }} refreshControl={<PullRefresh onRefresh={() => load(true)} />}>
         <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>
           <View style={styles.monthNav}>
             <TouchableOpacity onPress={goPrevMonth} style={styles.navBtn}>

@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { Text } from '@/components/AppText';
 import Donut from '@/components/analytics/Donut';
 import TrafficFunnel from '@/components/analytics/TrafficFunnel';
@@ -100,8 +101,8 @@ export default function SellerAnalyticsScreen() {
     track: isDark ? '#2C2C2E' : '#EEF1F3',
   };
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       const span = RANGES.find((r) => r.key === range)!.days;
@@ -130,7 +131,7 @@ export default function SellerAnalyticsScreen() {
       setTraffic(trafficRes.status === 'fulfilled' ? readTraffic(trafficRes.value.data) : null);
     } catch (error) {
       console.error('Failed to load seller analytics:', error);
-      setHasError(true);
+      if (quiet !== true) setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -171,7 +172,7 @@ export default function SellerAnalyticsScreen() {
       ) : hasError ? (
         <EmptyState icon="cloud-offline-outline" title="We couldn't load your numbers" message="Check your connection and try again." onRetry={load} />
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 32 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 32 }} refreshControl={<PullRefresh onRefresh={() => load(true)} />}>
           {/* Period */}
           <View style={[styles.segment, { backgroundColor: t.track }]}>
             {RANGES.map((r) => {

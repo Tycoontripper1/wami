@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { Alert } from '@/components/AppAlert';
 import { Text } from '@/components/AppText';
 import EmptyState from '@/components/EmptyState';
@@ -133,6 +134,7 @@ export default function CartScreen() {
             data={lines}
             keyExtractor={(l) => l.id}
             contentContainerStyle={{ padding: 16, gap: 12 }}
+            refreshControl={<PullRefresh onRefresh={load} />}
             renderItem={({ item }) => (
               <View style={[styles.line, { backgroundColor: t.card }]}>
                 {item.image ? (

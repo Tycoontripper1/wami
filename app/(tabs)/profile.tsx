@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { absoluteUrl } from '@/utils/mediaUrl';
 import { genderOf } from '@/constants/Avatars';
 import AvatarFallback from '@/components/AvatarFallback';
@@ -81,6 +82,17 @@ export default function ProfileScreen() {
       .then((list) => setBookingsCount(list.length))
       .catch((error) => console.error('Error fetching booking count:', error));
   }, [signedIn]);
+
+  // Pulling the page down asks again for the profile and the booking count.
+  const refreshAll = () =>
+    signedIn
+      ? Promise.all([
+          fetchProfile(),
+          getAllMyBookings()
+            .then((list) => setBookingsCount(list.length))
+            .catch((error) => console.error('Error fetching booking count:', error)),
+        ])
+      : undefined;
 
   const fetchProfile = async () => {
     try {
@@ -187,6 +199,7 @@ export default function ProfileScreen() {
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 128 }]}
+        refreshControl={<PullRefresh onRefresh={refreshAll} progressViewOffset={insets.top} />}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}

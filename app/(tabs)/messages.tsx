@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import RoleBadge from '@/components/RoleBadge';
 import AvatarFallback from '@/components/AvatarFallback';
 import { roleOf } from '@/utils/accountRole';
@@ -85,12 +86,12 @@ export default function MessagesScreen() {
   const [hasError, setHasError] = useState(false);
   const signedIn = useSelector((s: RootState) => s.auth.isAuthenticated);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet?: unknown) => {
     if (!signedIn) {
       setIsLoading(false);
       return;
     }
-    setIsLoading(true);
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       const res = await getConversations({ page: 1 });
@@ -98,7 +99,7 @@ export default function MessagesScreen() {
       setConversations(extractList(data));
     } catch (error) {
       console.error('Failed to load conversations:', error);
-      setHasError(true);
+      if (quiet !== true) setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -298,18 +299,18 @@ export default function MessagesScreen() {
           message="Something went wrong. Please check your connection and try again."
           onRetry={load}
         />
-      ) : filteredConversations.length > 0 ? (
+      ) : (
         <FlatList
           data={filteredConversations}
           renderItem={renderConversation}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 120 }]}
+          contentContainerStyle={[styles.listContainer, { flexGrow: 1, paddingBottom: insets.bottom + 120 }]}
           ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-          ListFooterComponent={findMore}
+          ListFooterComponent={filteredConversations.length > 0 ? findMore : undefined}
+          ListEmptyComponent={<EmptyConversations />}
+          refreshControl={<PullRefresh onRefresh={() => load(true)} />}
           showsVerticalScrollIndicator={false}
         />
-      ) : (
-        <EmptyConversations />
       )}
     </View>
   );

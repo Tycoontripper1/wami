@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import BookingJourney from '@/components/order/BookingJourney';
 import Colors from '@/constants/Colors';
 import {
@@ -78,9 +79,9 @@ export default function ServiceTrackingScreen() {
     input: isDark ? '#2C2C2E' : '#F3F4F6',
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet?: unknown) => {
     if (!bookingId) return;
-    setIsLoading(true);
+    if (quiet !== true) setIsLoading(true);
     setLoadError(false);
     try {
       let res = await getBookingById(bookingId);
@@ -95,7 +96,7 @@ export default function ServiceTrackingScreen() {
       setBooking(res.data);
     } catch (error) {
       console.error('Failed to load booking:', error);
-      setLoadError(true);
+      if (quiet !== true) setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -313,7 +314,7 @@ export default function ServiceTrackingScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16 }} refreshControl={<PullRefresh onRefresh={() => load(true)} />}>
 
         {/* The booking: the day first, then what it is */}
         <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>

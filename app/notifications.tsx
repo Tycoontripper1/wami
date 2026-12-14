@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { extractList } from '@/utils/extractList';
 import EmptyState from '@/components/EmptyState';
 import { SkeletonRow } from '@/components/Skeleton';
@@ -42,8 +43,8 @@ export default function NotificationsScreen() {
     border: isDark ? '#2C2C2E' : '#E5E7EB',
   };
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setHasError(false);
     try {
       const res = await getNotifications({ page: 1 });
@@ -51,7 +52,7 @@ export default function NotificationsScreen() {
       setNotifications(extractList(data));
     } catch (error) {
       console.error('Failed to load notifications:', error);
-      setHasError(true);
+      if (quiet !== true) setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -148,6 +149,7 @@ export default function NotificationsScreen() {
           contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<EmptyState icon="notifications-outline" title="No notifications yet" />}
           showsVerticalScrollIndicator={false}
+          refreshControl={<PullRefresh onRefresh={() => load(true)} />}
         />
       )}
     </View>

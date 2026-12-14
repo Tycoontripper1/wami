@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { extractList } from '@/utils/extractList';
 import AvatarFallback from '@/components/AvatarFallback';
 import FlatIllustration from '@/components/illustrations/FlatIllustration';
@@ -49,14 +50,14 @@ export default function BookingHistoryScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setIsLoading(true);
     setLoadError(false);
     try {
       setApiBookings(await getAllMyBookings());
     } catch (error) {
       console.error('Failed to load bookings:', error);
-      setLoadError(true);
+      if (quiet !== true) setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -159,16 +160,16 @@ export default function BookingHistoryScreen() {
             <Text style={{ color: Colors.light.primary, fontWeight: '600' }}>Try Again</Text>
           </TouchableOpacity>
         </View>
-      ) : bookings.length > 0 ? (
+      ) : (
         <FlatList
           data={needsFirst(bookings, (b) => bookingState(b, myId))}
           renderItem={renderBooking}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.listContainer}
+          contentContainerStyle={[styles.listContainer, { flexGrow: 1 }]}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<EmptyState />}
+          refreshControl={<PullRefresh onRefresh={() => load(true)} />}
         />
-      ) : (
-        <EmptyState />
       )}
     </View>
   );

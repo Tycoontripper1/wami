@@ -1,3 +1,4 @@
+import PullRefresh from '@/components/PullRefresh';
 import { Text } from '@/components/AppText';
 import { genderOf } from '@/constants/Avatars';
 import AvatarFallback from '@/components/AvatarFallback';
@@ -86,8 +87,8 @@ export default function CreatorScreen() {
     tile: isDark ? '#12333B' : '#E3F7FA',
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (quiet?: unknown) => {
+    if (quiet !== true) setLoading(true);
     setFailed(false);
     try {
       const [c, l, r] = await Promise.all([
@@ -106,7 +107,7 @@ export default function CreatorScreen() {
       }
     } catch (error) {
       console.error('Failed to load creator:', error);
-      setFailed(true);
+      if (quiet !== true) setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -189,7 +190,7 @@ export default function CreatorScreen() {
           onRetry={load}
         />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false} refreshControl={<PullRefresh onRefresh={() => load(true)} />}>
           <View style={styles.hero}>
             {avatar ? (
               <Image source={{ uri: avatar }} style={styles.avatar} />
