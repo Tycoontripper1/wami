@@ -13,7 +13,7 @@ const CATEGORY: Array<[RegExp, number]> = [
   [/hair|barb|braid/i, require('@/assets/icons/cat-scissors.png')],
   [/food|cake|bak|cater/i, require('@/assets/icons/cat-cake.png')],
   [/fashion|cloth|tailor|wear/i, require('@/assets/icons/cat-shirt.png')],
-  [/shoe|sneaker/i, require('@/assets/icons/cat-shoe.png')],
+  [/shoe|sneaker|loafer|sandal|slipper|slide|boot/i, require('@/assets/icons/cat-shoe.png')],
   [/makeup|beauty|nail/i, require('@/assets/icons/cat-lipstick.png')],
   [/event|plan/i, require('@/assets/icons/cat-gift.png')],
   [/art|paint|design|draw/i, require('@/assets/icons/cat-palette.png')],

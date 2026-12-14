@@ -1,4 +1,4 @@
-import ChatBackdrop from '@/components/chat/ChatBackdrop';
+import ZigzagBackdrop from '@/components/ZigzagBackdrop';
 import AvatarFallback from '@/components/AvatarFallback';
 import MessageBubble from '@/components/chat/MessageBubble';
 import OfferCard from '@/components/chat/OfferCard';
@@ -28,10 +28,15 @@ import {
   TouchableOpacity,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
+
+// The paper plane from the sent story, so sending looks the same everywhere.
+const SEND_ART = require('@/assets/story/plane.png');
+const CHAT_ART = require('@/assets/story/chats.png');
 
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
@@ -46,6 +51,7 @@ export default function ChatScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const flatListRef = useRef<FlatList>(null);
+  const window = useWindowDimensions();
 
   const [messages, setMessages] = useState<ApiMessage[]>([]);
   const [isLoading, setIsLoading] = useState(!isNewConversation);
@@ -64,7 +70,10 @@ export default function ChatScreen() {
     inputBg: isDark ? '#1A1A1A' : '#F5F5F5',
     border: isDark ? '#333' : '#E0E0E0',
     myBubble: Colors.light.primary,
-    theirBubble: isDark ? '#26262A' : '#E9E9EB',
+    theirBubble: isDark ? '#1F2A2E' : '#FFFFFF',
+    // the wall behind the messages: the banner's zigzag, kept very faint
+    wall: isDark ? '#061317' : '#EAF9FB',
+    band: isDark ? '#0A1C22' : '#DCF4F8',
   };
 
   const load = useCallback(async () => {
@@ -241,8 +250,8 @@ export default function ChatScreen() {
 
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top, borderBottomColor: themeColors.border }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={themeColors.text} />
+        <TouchableOpacity onPress={() => router.back()} style={[styles.backButton, { backgroundColor: themeColors.inputBg }]} accessibilityLabel="Back">
+          <Ionicons name="arrow-back" size={22} color={themeColors.text} />
         </TouchableOpacity>
         {recipientAvatar ? (
           <Image source={{ uri: recipientAvatar }} style={styles.headerAvatar} />
@@ -269,8 +278,8 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={{ flex: 1 }}>
-        <ChatBackdrop isDark={isDark} />
+        <View style={{ flex: 1, backgroundColor: themeColors.wall, overflow: 'hidden' }}>
+        <ZigzagBackdrop width={window.width} height={window.height} band={themeColors.band} />
         <FlatList
           ref={flatListRef}
           data={messages}
@@ -281,8 +290,9 @@ export default function ChatScreen() {
           onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
           ListEmptyComponent={
             <View style={{ alignItems: 'center', marginTop: 60 }}>
-              <Ionicons name="chatbubble-ellipses-outline" size={48} color={themeColors.subText} />
-              <Text style={{ color: themeColors.subText, marginTop: 12 }}>Say hello 👋</Text>
+              <Image source={CHAT_ART} style={{ width: 120, height: 120 }} />
+              <Text style={{ color: themeColors.text, marginTop: 12, fontSize: 18, fontWeight: '800' }}>Say hello</Text>
+              <Text style={{ color: themeColors.subText, marginTop: 4, textAlign: 'center' }}>Ask about the work, then agree the details.</Text>
             </View>
           }
         />
@@ -316,7 +326,7 @@ export default function ChatScreen() {
           onPress={handleSend}
           disabled={!inputText.trim() || isSending}
         >
-          {isSending ? <ActivityIndicator color="#0F1419" size="small" /> : <Ionicons name="send" size={20} color="#0F1419" />}
+          {isSending ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Image source={SEND_ART} style={styles.sendArt} resizeMode="contain" />}
         </TouchableOpacity>
       </View>
     </View>
@@ -335,10 +345,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backButton: {
-    padding: 4,
-    marginLeft: -4,
-    marginRight: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
   },
+  sendArt: { width: 28, height: 28 },
   headerAvatar: {
     width: 40,
     height: 40,
@@ -407,7 +421,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: '#0A3A44',
     alignItems: 'center',
     justifyContent: 'center',
   },

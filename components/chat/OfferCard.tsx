@@ -1,5 +1,6 @@
 import { Text, TextInput } from '@/components/AppText';
 import { Ionicons } from '@/components/FlatIcon';
+import { categoryArt } from '@/constants/IconArt';
 import Colors from '@/constants/Colors';
 import { apiClient } from '@/services/api/client';
 import { ApiOffer, OfferStatus, answerOffer } from '@/services/api/offersService';
@@ -128,7 +129,7 @@ export default function OfferCard({
     <View style={[styles.card, { backgroundColor: theme.card }]}>
       <View style={styles.itemRow}>
         <View style={[styles.thumb, { backgroundColor: theme.border }]}>
-          {thumb ? <Image source={{ uri: thumb }} style={styles.thumbImg} /> : <Ionicons name="bag" size={18} color={theme.subText} />}
+          {thumb ? <Image source={{ uri: thumb }} style={styles.thumbImg} /> : <Image source={categoryArt(item?.title ?? '')} style={styles.thumbArt} />}
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.label, { color: theme.subText }]}>{label}</Text>
@@ -145,7 +146,14 @@ export default function OfferCard({
         ) : null}
       </View>
 
-      <Text style={[styles.status, { color: status.tone }]}>{pending && !incoming ? 'Waiting for a reply' : status.label}</Text>
+      <View style={styles.statusRow}>
+        <Ionicons
+          name={offer.status === 'accepted' ? 'checkmark-circle' : offer.status === 'declined' || offer.status === 'withdrawn' || offer.status === 'expired' ? 'close-circle' : 'pricetag'}
+          size={16}
+          color={status.tone}
+        />
+        <Text style={[styles.status, { color: status.tone }]}>{pending && !incoming ? 'Waiting for a reply' : status.label}</Text>
+      </View>
 
       {canAnswer ? (
         countering ? (
@@ -183,6 +191,8 @@ export default function OfferCard({
 }
 
 const styles = StyleSheet.create({
+  thumbArt: { width: 30, height: 30 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   card: { borderRadius: 18, padding: 14, width: 256 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thumb: { width: 36, height: 36, borderRadius: 9, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
