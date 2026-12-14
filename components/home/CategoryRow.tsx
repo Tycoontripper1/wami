@@ -1,27 +1,11 @@
 import { Text } from '@/components/AppText';
-import Sticker from '@/components/Sticker';
-import type { StickerName } from '@/constants/Stickers';
+import { categoryArt } from '@/constants/IconArt';
 import { useCategories } from '@/hooks/useCategories';
 import React from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
 
 /* A row of the kinds of work on Wami, each with its own small drawing. Tapping one
    filters the feed to it; tapping it again clears it. */
-
-const DRAWING: Array<[RegExp, StickerName]> = [
-  [/photo|video/i, 'camera'],
-  [/hair|barb|braid/i, 'scissors'],
-  [/food|cake|bak|cater/i, 'cake'],
-  [/fashion|cloth|tailor|wear/i, 'shirt'],
-  [/shoe|sneaker/i, 'shoe'],
-  [/makeup|beauty|nail/i, 'lipstick'],
-  [/event|plan/i, 'gift'],
-  [/art|paint|design|draw/i, 'palette'],
-  [/repair|plumb|tool|build/i, 'tools'],
-  [/tech|laptop|web|software/i, 'laptop'],
-];
-
-const drawingFor = (name: string): StickerName => DRAWING.find(([re]) => re.test(name))?.[1] ?? 'stall';
 
 export default function CategoryRow({ active, onPick }: { active: string | null; onPick: (name: string | null) => void }) {
   const isDark = useColorScheme() === 'dark';
@@ -44,7 +28,7 @@ export default function CategoryRow({ active, onPick }: { active: string | null;
             style={styles.item}
           >
             <View style={[styles.tile, { backgroundColor: tile }, on && styles.tileOn]}>
-              <Sticker name={drawingFor(c.name)} size={46} />
+              <Image source={categoryArt(c.name)} style={styles.drawing} />
             </View>
             <Text style={[styles.label, { color: text }, on && { fontWeight: '800' }]} numberOfLines={2}>
               {c.name}
@@ -60,6 +44,7 @@ const styles = StyleSheet.create({
   scroll: { marginHorizontal: -16, marginBottom: 12 },
   row: { paddingHorizontal: 16, gap: 14 },
   item: { alignItems: 'center', width: 80 },
+  drawing: { width: 46, height: 46 },
   tile: { width: 66, height: 66, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   tileOn: { borderColor: '#00BCD4', backgroundColor: '#00BCD41A' },
   label: { fontSize: 12, lineHeight: 15, fontWeight: '600', marginTop: 6, textAlign: 'center' },

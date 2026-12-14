@@ -90,9 +90,7 @@ export function CreativeFeedCard({
         {item.creatorImage ? (
           <Image source={{ uri: item.creatorImage }} style={styles.compactAvatar} />
         ) : (
-          <View style={[styles.compactAvatar, styles.avatarEmpty, { backgroundColor: t.tile }]}>
-            <Ionicons name="person" size={28} color={Colors.light.primary} accent={ORANGE} />
-          </View>
+          <AvatarFallback seed={item.creatorName || item.name} size={64} />
         )}
         <View style={{ flex: 1 }}>
           <View style={styles.row}>

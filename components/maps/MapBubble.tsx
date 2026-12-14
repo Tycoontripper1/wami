@@ -1,10 +1,10 @@
-import { Ionicons } from '@/components/FlatIcon';
 import { Text } from '@/components/AppText';
 import Colors from '@/constants/Colors';
+import { ICON_ART } from '@/constants/IconArt';
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-// A fixed-size map marker: a white round bubble with an icon (or a photo) and a
+// A fixed-size map marker: a white round bubble with a drawing (or a photo) and a
 // two-line label beside it. The size is fixed so `BUBBLE_ANCHOR` pins the
 // circle's centre exactly on the coordinate.
 export const BUBBLE_W = 200;
@@ -14,28 +14,24 @@ export const BUBBLE_ANCHOR = { x: 24 / BUBBLE_W, y: 0.5 };
 type Props = {
   title: string;
   subtitle?: string;
-  /** A photo for the circle; the Wami pin shows when there is none. */
+  /** A photo for the circle; the drawing shows when there is none. */
   image?: string;
+  /** The drawing for a marker without a photo; the map pin by default. */
+  art?: number;
   selected?: boolean;
-  /** Icon colours (a country's flag colours); the brand blue and orange by default. */
+  /** The ring around the selected bubble (a country's flag colour); brand blue by default. */
   tone?: { main: string; accent: string };
 };
 
-export default function MapBubble({ title, subtitle, image, selected, tone }: Props) {
+export default function MapBubble({ title, subtitle, image, art, selected, tone }: Props) {
   const main = tone?.main ?? Colors.light.primary;
-  const accent = tone?.accent ?? '#FFA000';
   return (
     <View style={styles.wrap}>
-      <View style={[styles.circle, selected && { backgroundColor: main }]}>
+      <View style={[styles.circle, selected && { borderWidth: 3, borderColor: main }]}>
         {image ? (
           <Image source={{ uri: image }} style={styles.photo} />
         ) : (
-          <Ionicons
-            name="location"
-            size={26}
-            color={selected ? '#FFFFFF' : main}
-            accent={accent}
-          />
+          <Image source={art ?? ICON_ART.pin} style={styles.art} />
         )}
       </View>
       <View style={styles.label}>
@@ -77,6 +73,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
   },
+  art: { width: 34, height: 34 },
   label: {
     marginLeft: 6,
     maxWidth: BUBBLE_W - 56,

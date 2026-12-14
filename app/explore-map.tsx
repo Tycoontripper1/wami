@@ -1,4 +1,6 @@
 import { Text, TextInput } from '@/components/AppText';
+import AvatarFallback from '@/components/AvatarFallback';
+import { ICON_ART, categoryArt } from '@/constants/IconArt';
 import { Ionicons } from '@/components/FlatIcon';
 import { Basemap, BasemapCredit, basemapMapType } from '@/components/maps/Basemap';
 import MapBubble, { BUBBLE_ANCHOR } from '@/components/maps/MapBubble';
@@ -280,6 +282,7 @@ export default function ExploreMapScreen() {
             <MapBubble
               title={c.name}
               subtitle={CITY_NOTES[c.key]}
+              art={ICON_ART.city}
               selected={c.name === selectedCity}
               tone={tone}
             />
@@ -311,12 +314,7 @@ export default function ExploreMapScreen() {
           <Ionicons name="arrow-back" size={24} color={INK} />
         </TouchableOpacity>
         <View style={styles.cityPill}>
-          <Ionicons
-            name="location"
-            size={16}
-            color={tone?.main ?? Colors.light.primary}
-            accent={tone?.accent ?? '#FFA000'}
-          />
+          <Image source={ICON_ART.pin} style={styles.pinArt} />
           <Text style={styles.cityPillText} numberOfLines={1}>
             {city}
           </Text>
@@ -326,7 +324,7 @@ export default function ExploreMapScreen() {
           onPress={() => router.push('/location-picker' as any)}
           accessibilityLabel="Change location"
         >
-          <Ionicons name="locate" size={22} color={Colors.light.primary} />
+          <Image source={ICON_ART.locate} style={styles.locateArt} />
         </TouchableOpacity>
       </View>
 
@@ -360,12 +358,7 @@ export default function ExploreMapScreen() {
         {selectedCity && !selected ? (
           <View style={[styles.card, { backgroundColor: sheetBg }]}>
             <View style={[styles.cardImage, styles.cardImageEmpty, { backgroundColor: (tone?.main ?? Colors.light.primary) + '22' }]}>
-              <Ionicons
-                name="location"
-                size={28}
-                color={tone?.main ?? Colors.light.primary}
-                accent={tone?.accent ?? '#FFA000'}
-              />
+              <Image source={ICON_ART.city} style={styles.cityArt} />
             </View>
             <View style={styles.cardBody}>
               <Text style={[styles.cardTitle, { color: sheetText }]} numberOfLines={1}>
@@ -396,9 +389,7 @@ export default function ExploreMapScreen() {
             {selected.image ? (
               <Image source={{ uri: selected.image }} style={styles.cardImage} />
             ) : (
-              <View style={[styles.cardImage, styles.cardImageEmpty]}>
-                <Ionicons name="person" size={26} color={tone?.main ?? Colors.light.primary} accent={tone?.accent ?? '#FFA000'} />
-              </View>
+              <AvatarFallback seed={selected.name} size={56} />
             )}
             <View style={styles.cardBody}>
               <Text style={[styles.cardTitle, { color: sheetText }]} numberOfLines={1}>
@@ -434,6 +425,7 @@ export default function ExploreMapScreen() {
                   style={[styles.chip, active && styles.chipActive]}
                   onPress={() => setCategory(c)}
                 >
+                  {c ? <Image source={categoryArt(c)} style={styles.chipArt} /> : null}
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>{c ?? 'All'}</Text>
                 </TouchableOpacity>
               );
@@ -543,10 +535,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOW,
   },
+  chipArt: { width: 22, height: 22 },
+  pinArt: { width: 22, height: 22 },
+  locateArt: { width: 28, height: 28 },
+  cityArt: { width: 40, height: 40 },
   chipActive: { backgroundColor: INK },
   chipText: { fontSize: 14, fontWeight: '600', color: INK },
   chipTextActive: { color: '#FFFFFF' },

@@ -1,4 +1,5 @@
 import GuestPrompt from '@/components/GuestPrompt';
+import { ICON_ART } from '@/constants/IconArt';
 import AppGuidance from '@/components/AppGuidance';
 import { Text, TextInput } from '@/components/AppText';
 import FilterSheet from '@/components/home/FilterSheet';
@@ -37,6 +38,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   RefreshControl,
   StatusBar,
   StyleSheet,
@@ -317,7 +319,7 @@ export default function HomeScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.topBar}>
           <TouchableOpacity style={styles.location} onPress={() => router.push('/location-picker' as any)}>
-            <Ionicons name="location" size={18} color={Colors.light.primary} accent="#FFA000" />
+            <Image source={ICON_ART.pin} style={styles.pinArt} />
             <Text style={[styles.locationText, { color: tc.text }]}>
               {city}, {region.name}
             </Text>
@@ -326,13 +328,13 @@ export default function HomeScreen() {
 
           <View style={styles.actions}>
             <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/explore-map' as any)} accessibilityLabel="Explore on the map">
-              <Ionicons name="map" size={24} color={tc.text} />
+              <Image source={ICON_ART.map} style={styles.headerArt} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/swipe' as any)} accessibilityLabel="Swipe through creatives">
-              <Ionicons name="albums" size={24} color={tc.text} />
+              <Image source={ICON_ART.swipe} style={styles.headerArt} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.iconBtn} onPress={() => gate('Sign in to see your notifications.', () => router.push('/notifications' as any))} accessibilityLabel="Notifications">
-              <Ionicons name="notifications" size={24} color={tc.text} />
+              <Image source={ICON_ART.notifications} style={styles.headerArt} />
               {unread > 0 && <View style={styles.badge} />}
             </TouchableOpacity>
           </View>
@@ -478,7 +480,9 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
   location: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   locationText: { fontSize: 16, fontWeight: '700' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerArt: { width: 30, height: 30 },
+  pinArt: { width: 22, height: 22 },
   iconBtn: { padding: 4, position: 'relative' },
   badge: { position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF3B30' },
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
