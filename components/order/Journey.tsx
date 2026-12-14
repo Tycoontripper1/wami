@@ -2,18 +2,19 @@ import { Text } from '@/components/AppText';
 import { Ionicons } from '@/components/FlatIcon';
 import Colors from '@/constants/Colors';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import StepIcon, { StepKind } from './StepIcon';
+import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import { STEP_ART } from '@/constants/StepArt';
+import type { StepKind } from './StepIcon';
 
 /* A path of stages drawn as a route down the side, shared by orders and bookings.
-   Each stage has its own drawing on a rounded tile:
-     done   a soft teal tile, the drawing in teal, a small tick on the corner
-     now    a solid teal tile, a ring that keeps pulsing, and one plain sentence
-            about what happens next and who has to do it
-     later  an outlined grey tile
-   The road between the tiles is solid teal where it has been, and dashed where it
-   has yet to go. The screens decide the stages and the sentences (they change with
-   who is looking, because buyer and seller wait on different things). */
+   Each stage has its own drawing:
+     done   on a soft teal tile, with a small tick on the corner
+     now    lifted in a teal ring that keeps pulsing, with one plain sentence about
+            what happens next and who has to do it
+     later  faint, still to come
+   The road between them is teal where it has been. The screens decide the stages
+   and the sentences (they change with who is looking, because buyer and seller
+   wait on different things). */
 
 export type JourneyStep = {
   key: string;
@@ -59,9 +60,7 @@ export default function Journey({ steps, theme, isDark = true }: { steps: Journe
   });
   const finished = current === steps.length - 1 && steps[current].reached;
 
-  const doneTile = isDark ? 'rgba(0,188,212,0.18)' : '#D9F7FB';
-  const doneInk = isDark ? TEAL : '#00838F';
-  const doneSoft = isDark ? '#6FDCEC' : '#7FD3DE';
+  const tile = isDark ? '#0F2F36' : '#E8FAFC';
 
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={`${steps[current].label}. ${steps[current].now}`}>
@@ -70,23 +69,14 @@ export default function Journey({ steps, theme, isDark = true }: { steps: Journe
         const isNow = i === current && !finished;
         const last = i === steps.length - 1;
 
-        const tileBg = isNow ? TEAL : done ? doneTile : 'transparent';
-        const ink = isNow ? '#0F1419' : done ? doneInk : theme.sub;
-        const soft = isNow ? '#FFFFFF' : done ? doneSoft : theme.border;
-        const cut = isNow ? TEAL : done ? (isDark ? '#16313a' : '#D9F7FB') : isDark ? '#1A1A1A' : '#FFFFFF';
 
         return (
-          <View key={step.key} style={[styles.row, !last && { minHeight: isNow ? 78 : 62 }]}>
+          <View key={step.key} style={[styles.row, !last && { minHeight: isNow ? 62 : 44 }]}>
             <View style={styles.rail}>
               <View style={styles.tileWrap}>
                 {isNow ? <Pulse /> : null}
-                <View
-                  style={[
-                    styles.tile,
-                    { backgroundColor: tileBg, borderColor: isNow ? TEAL : done ? 'transparent' : theme.border, borderStyle: done || isNow ? 'solid' : 'dashed' },
-                  ]}
-                >
-                  <StepIcon kind={step.kind} ink={ink} soft={soft} cut={cut} />
+                <View style={[styles.tile, (done || isNow) && { backgroundColor: tile }, isNow && { borderColor: TEAL }]}>
+                  <Image source={STEP_ART[step.kind]} style={[styles.art, !done && !isNow && { opacity: 0.4 }]} />
                 </View>
                 {done ? (
                   <View style={styles.tick}>
@@ -95,11 +85,11 @@ export default function Journey({ steps, theme, isDark = true }: { steps: Journe
                 ) : null}
               </View>
               {!last ? (
-                <View style={[styles.road, done ? { backgroundColor: TEAL } : { borderLeftWidth: 2, borderStyle: 'dashed', borderColor: theme.border, width: 0 }]} />
+                <View style={[styles.road, { backgroundColor: done ? TEAL : theme.border }]} />
               ) : null}
             </View>
-            <View style={[styles.text, !last && { paddingBottom: isNow ? 18 : 16 }]}>
-              <Text style={{ color: done || isNow ? theme.text : theme.sub, fontSize: 15.5, fontWeight: isNow ? '800' : done ? '600' : '500' }}>{step.label}</Text>
+            <View style={[styles.text, !last && { paddingBottom: 8 }]}>
+              <Text style={{ color: done || isNow ? theme.text : theme.sub, fontSize: 15, fontWeight: isNow ? '800' : done ? '600' : '500' }}>{step.label}</Text>
               {isNow ? (
                 <View style={styles.noteRow}>
                   <View style={[styles.noteDot, { backgroundColor: AMBER }]} />
@@ -116,23 +106,24 @@ export default function Journey({ steps, theme, isDark = true }: { steps: Journe
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  rail: { width: 46, alignItems: 'center' },
-  tileWrap: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  tile: { width: 40, height: 40, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  pulse: { position: 'absolute', width: 42, height: 42, borderRadius: 14, borderWidth: 2, borderColor: AMBER },
+  rail: { width: 40, alignItems: 'center' },
+  tileWrap: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  art: { width: 28, height: 28 },
+  pulse: { position: 'absolute', width: 38, height: 38, borderRadius: 13, borderWidth: 2, borderColor: AMBER },
   tick: {
     position: 'absolute',
     right: -3,
     bottom: -3,
-    width: 17,
-    height: 17,
+    width: 15,
+    height: 15,
     borderRadius: 9,
     backgroundColor: TEAL,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  road: { width: 3, flex: 1, marginVertical: 3, borderRadius: 2 },
-  text: { flex: 1, paddingLeft: 12, paddingTop: 9 },
-  noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 4 },
+  road: { width: 3, flex: 1, marginVertical: 2, borderRadius: 2 },
+  text: { flex: 1, paddingLeft: 10, paddingTop: 8 },
+  noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 2 },
   noteDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
 });

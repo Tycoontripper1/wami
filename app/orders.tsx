@@ -1,21 +1,19 @@
 import EmptyState from '@/components/EmptyState';
 import { Ionicons } from '@/components/FlatIcon';
 import FlatIllustration from '@/components/illustrations/FlatIllustration';
-import ProgressStrip from '@/components/order/ProgressStrip';
+import JourneyTrail from '@/components/order/JourneyTrail';
 import { SkeletonRow } from '@/components/Skeleton';
 import Colors from '@/constants/Colors';
-import { orderToneColors } from '@/constants/OrderTones';
+import { categoryArt } from '@/constants/IconArt';
 import {
   ApiOrderRecord,
-  describeOrderStatus,
-  describePaymentStatus,
   getOrderById,
   getOrders,
   orderRole,
   toAmount,
 } from '@/services/api/ordersService';
 import { formatCurrency } from '@/types/payment';
-import { needsFirst, orderState } from '@/utils/journeyState';
+import { JourneyState, needsFirst, ORDER_TRAIL, orderState } from '@/utils/journeyState';
 import type { RootState } from '@/store/store';
 import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
@@ -38,11 +36,31 @@ const DETAIL_LIMIT = 12;
 
 type OrderSummary = { title: string; image?: string; itemCount: number };
 
+/** What is happening, in one plain sentence, from the side of the person reading. */
+const storyLine = (state: JourneyState, mine: 'buyer' | 'seller', city?: string) => {
+  if (state.ended) return 'This order was cancelled.';
+  const buyer = mine === 'buyer';
+  const to = city ? ` to ${city}` : '';
+  switch (state.kind) {
+    case 'receipt':
+      return buyer ? 'Pay to confirm your order.' : 'Waiting for the buyer to pay.';
+    case 'coins':
+      return buyer ? 'Paid. The seller will pack it soon.' : 'The buyer has paid. Time to pack it.';
+    case 'box':
+      return buyer ? 'The seller is packing it.' : 'Pack it, then send it out.';
+    case 'van':
+      return buyer ? `On its way to you${city ? ` in ${city}` : ''}.` : `On its way${to || ' to the buyer'}.`;
+    case 'house':
+      return buyer ? 'Delivered. Check it, then finish the order.' : 'Delivered. Waiting for the buyer to confirm.';
+    default:
+      return 'All done. Delivered and complete.';
+  }
+};
+
 export default function OrdersScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const isDark = useColorScheme() === 'dark';
-  const tones = orderToneColors(isDark);
   const myId = useSelector((st: RootState) => (st.auth.user as any)?.id);
   const [side, setSide] = useState<'buyer' | 'seller'>('buyer');
 
@@ -58,6 +76,7 @@ export default function OrdersScreen() {
     text: isDark ? '#FFFFFF' : '#0A0A0A',
     sub: isDark ? '#8E8E93' : '#6B7280',
     border: isDark ? '#2C2C2E' : '#E5E7EB',
+    here: isDark ? '#0F2F36' : '#E8FAFC',
   };
 
   const load = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
@@ -111,67 +130,51 @@ export default function OrdersScreen() {
   const showTabs = selling.length > 0;
 
   const renderOrder = ({ item }: { item: ApiOrderRecord }) => {
-    const status = describeOrderStatus(item.status);
-    const payment = describePaymentStatus(item.payment_status);
     const summary = summaries[item.id];
     const title = summary
       ? summary.itemCount > 1
         ? `${summary.title} + ${summary.itemCount - 1} more`
         : summary.title
       : `Order #${item.id}`;
-    const date = new Date(item.created_at).toLocaleDateString('en-NG', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-    const address = [item.shipping_address?.line1, item.shipping_address?.city].filter(Boolean).join(', ');
+    const date = new Date(item.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+    const state = orderState(item, myId);
+    const mine = orderRole(item, myId) === 'seller' ? 'seller' : 'buyer';
 
     return (
       <TouchableOpacity
-        style={[styles.orderCard, { backgroundColor: tc.card, borderColor: tc.border }]}
+        style={[styles.orderCard, { backgroundColor: tc.card }]}
         onPress={() => router.push(`/order-tracking/${item.id}` as any)}
-        activeOpacity={0.75}
+        activeOpacity={0.85}
       >
+        {/* what it is */}
         <View style={styles.orderTop}>
           {summary?.image ? (
             <Image source={{ uri: summary.image }} style={styles.thumb} />
           ) : (
-            <View style={[styles.thumb, styles.thumbPlaceholder, { backgroundColor: Colors.light.primary + '20' }]}>
-              <Ionicons name="bag" size={22} color={Colors.light.primary} />
+            <View style={[styles.thumb, styles.thumbPlaceholder, { backgroundColor: tc.here }]}>
+              <Image source={categoryArt(title)} style={styles.thumbArt} />
             </View>
           )}
-          <View style={styles.orderInfo}>
-            <Text style={[styles.orderName, { color: tc.text }]} numberOfLines={1}>
-              {title}
-            </Text>
-            <Text style={[styles.orderDate, { color: tc.sub }]}>
-              Order #{item.id} · {date}
-            </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.orderName, { color: tc.text }]} numberOfLines={1}>{title}</Text>
+            <Text style={[styles.orderDate, { color: tc.sub }]}>Order #{item.id} · {date}</Text>
           </View>
+          <Text style={[styles.total, { color: tc.text }]}>{formatCurrency(toAmount(item.total), item.currency)}</Text>
         </View>
 
-        <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
-          <ProgressStrip state={orderState(item, myId)} isDark={isDark} theme={{ text: tc.text, sub: tc.sub, border: tc.border }} />
-        </View>
+        {/* where it has got to */}
+        {state.ended ? null : <JourneyTrail steps={ORDER_TRAIL} index={state.index} rest={tc.border} here={tc.here} />}
 
-        <View style={[styles.divider, { backgroundColor: tc.border }]} />
-
-        <View style={styles.orderBottom}>
-          {address ? (
-            <View style={styles.meta}>
-              <Ionicons name="location" size={13} color={tc.sub} />
-              <Text style={[styles.metaText, { color: tc.sub }]} numberOfLines={1}>
-                {address}
-              </Text>
+        {/* what that means, and your move if it is yours */}
+        <View style={styles.story}>
+          <Text style={[styles.storyText, { color: state.ended ? tc.sub : tc.text }]}>{storyLine(state, mine, item.shipping_address?.city)}</Text>
+          {state.needs ? (
+            <View style={styles.needs}>
+              <Text style={styles.needsText}>{state.needs}</Text>
             </View>
-          ) : null}
-          <View style={styles.priceRow}>
-            <Text style={[styles.total, { color: tc.text }]}>{formatCurrency(toAmount(item.total), item.currency)}</Text>
-            <View style={styles.trackLink}>
-              <Text style={[styles.trackLinkText, { color: Colors.light.primary }]}>Details</Text>
-              <Ionicons name="chevron-forward" size={14} color={Colors.light.primary} />
-            </View>
-          </View>
+          ) : (
+            <Ionicons name="chevron-forward" size={16} color={tc.sub} />
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -228,7 +231,7 @@ export default function OrdersScreen() {
     <View style={[styles.container, { backgroundColor: tc.bg }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: tc.card, borderBottomColor: tc.border }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: tc.card }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={tc.text} />
         </TouchableOpacity>
@@ -241,7 +244,7 @@ export default function OrdersScreen() {
           {([['buyer', `Buying ${buying.length}`], ['seller', `Selling ${selling.length}`]] as const).map(([key, label]) => {
             const active = side === key;
             return (
-              <TouchableOpacity key={key} style={[styles.tab, { backgroundColor: active ? Colors.light.primary : tc.card, borderColor: active ? Colors.light.primary : tc.border }]} onPress={() => setSide(key)}>
+              <TouchableOpacity key={key} style={[styles.tab, { backgroundColor: active ? Colors.light.primary : tc.card }]} onPress={() => setSide(key)}>
                 <Text style={{ color: active ? '#0F1419' : tc.text, fontSize: 14, fontWeight: '700' }}>{label}</Text>
               </TouchableOpacity>
             );
@@ -261,35 +264,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    paddingBottom: 10,
+    zIndex: 2,
+    shadowColor: '#0F1419',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   backBtn: { width: 40, height: 40, justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '700' },
-  list: { padding: 16, gap: 12 },
+  list: { padding: 16, gap: 10 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-  tab: { paddingHorizontal: 16, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  orderCard: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
-  orderTop: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 10, gap: 12 },
-  thumb: { width: 52, height: 52, borderRadius: 14 },
+  tab: { paddingHorizontal: 16, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  orderCard: { borderRadius: 18, padding: 12, gap: 8, shadowColor: '#0F1419', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  orderTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  thumb: { width: 46, height: 46, borderRadius: 12 },
   thumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  orderInfo: { flex: 1 },
-  orderName: { fontSize: 15, fontWeight: '700', marginBottom: 2 },
-  orderDate: { fontSize: 12 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 14 },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  badgeText: { fontSize: 12, fontWeight: '700' },
-  divider: { height: 1, marginHorizontal: 16 },
-  orderBottom: { padding: 16, gap: 8 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 13, flex: 1 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  total: { fontSize: 18, fontWeight: '800' },
-  trackLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  trackLinkText: { fontSize: 14, fontWeight: '600' },
+  thumbArt: { width: 32, height: 32 },
+  orderName: { fontSize: 15, fontWeight: '700' },
+  orderDate: { fontSize: 12, marginTop: 1 },
+  total: { fontSize: 16, fontWeight: '800' },
+  story: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
+  storyText: { flex: 1, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  needs: { backgroundColor: '#FFB300', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  needsText: { color: '#0F1419', fontSize: 12, fontWeight: '800' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   emptyTitle: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
   emptySubtitle: { fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 32 },
-  shopBtn: { backgroundColor: Colors.light.primary, paddingHorizontal: 40, paddingVertical: 16, borderRadius: 30 },
+  shopBtn: { backgroundColor: Colors.light.primary, paddingHorizontal: 32, paddingVertical: 13, borderRadius: 12 },
   shopBtnText: { color: '#0F1419', fontSize: 16, fontWeight: '700' },
 });

@@ -28,6 +28,8 @@ const ORDER_STEPS: Array<{ kind: StepKind; label: string }> = [
   { kind: 'house', label: 'Delivered' },
   { kind: 'medal', label: 'Complete' },
 ];
+/** The stages of an order, in order, for drawing the whole trip. */
+export const ORDER_TRAIL = ORDER_STEPS.map((st) => st.kind);
 const ORDER_RANK = ['placed', 'packing', 'dispatched', 'delivered', 'complete'];
 
 export function orderState(order: ApiOrderRecord, myId?: string | number): JourneyState {

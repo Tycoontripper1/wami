@@ -15,6 +15,7 @@ import {
   updateOrderStatus,
 } from '@/services/api/ordersService';
 import OrderJourney from '@/components/order/OrderJourney';
+import { categoryArt } from '@/constants/IconArt';
 import { settlePayment, verifyPayment } from '@/services/api/paymentsService';
 import { formatCurrency } from '@/types/payment';
 import { Alert } from '@/components/AppAlert';
@@ -115,7 +116,7 @@ export default function OrderDetailScreen() {
   }, [load]);
 
   const header = (
-    <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: tc.card, borderBottomColor: tc.border }]}>
+    <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: tc.card }]}>
       <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
         <Ionicons name="arrow-back" size={24} color={tc.text} />
       </TouchableOpacity>
@@ -250,7 +251,7 @@ export default function OrderDetailScreen() {
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void load('refresh')} />}
       >
         {/* State: the journey, then what to do next */}
-        <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>
+        <View style={[styles.card, { backgroundColor: tc.card }]}>
           {st === 'cancelled' ? (
             <View style={styles.badges}>
               <View style={[styles.badge, { backgroundColor: tones[status.tone].bg }]}>
@@ -263,10 +264,10 @@ export default function OrderDetailScreen() {
           ) : (
             <OrderJourney status={st} paid={paid} role={role} isDark={isDark} theme={{ text: tc.text, sub: tc.sub, border: tc.border }} />
           )}
-          <Text style={[styles.meta, { color: tc.sub, marginTop: 12 }]}>Placed on {placed}</Text>
+          <Text style={[styles.meta, { color: tc.sub }]}>Placed on {placed}</Text>
           {awaitingPayment && role === 'buyer' ? (
             <TouchableOpacity
-              style={{ height: 44, borderRadius: 10, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center', marginTop: 12 }}
+              style={{ height: 44, borderRadius: 10, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}
               onPress={() => router.push(`/checkout?orderId=${order.id}` as any)}
             >
               <Text style={{ color: '#0F1419', fontSize: 15, fontWeight: '700' }}>Pay now</Text>
@@ -274,7 +275,7 @@ export default function OrderDetailScreen() {
           ) : null}
           {nextMove ? (
             <TouchableOpacity
-              style={{ height: 44, borderRadius: 10, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center', marginTop: 12, opacity: moving ? 0.6 : 1 }}
+              style={{ height: 44, borderRadius: 10, backgroundColor: Colors.light.primary, alignItems: 'center', justifyContent: 'center', marginTop: 2, opacity: moving ? 0.6 : 1 }}
               onPress={() => move(nextMove!.to, nextMove!.ask, nextMove!.label)}
               disabled={moving}
             >
@@ -282,15 +283,15 @@ export default function OrderDetailScreen() {
             </TouchableOpacity>
           ) : null}
           {canCancel ? (
-            <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 8, marginTop: 4 }} onPress={cancelPaid} disabled={moving}>
+            <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 4 }} onPress={cancelPaid} disabled={moving}>
               <Text style={{ color: '#E5533F', fontSize: 14, fontWeight: '700' }}>Cancel this order</Text>
             </TouchableOpacity>
           ) : null}
         </View>
 
         {/* Items */}
-        <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>
-          <Text style={[styles.sectionTitle, { color: tc.text }]}>Items</Text>
+        <View style={[styles.card, { backgroundColor: tc.card }]}>
+          <Text style={[styles.sectionTitle, { color: tc.text }]}>Your receipt</Text>
           {(order.items ?? []).length === 0 ? (
             <Text style={[styles.meta, { color: tc.sub }]}>No item details were returned for this order.</Text>
           ) : (
@@ -306,7 +307,7 @@ export default function OrderDetailScreen() {
                     <Image source={{ uri: image }} style={styles.itemThumb} />
                   ) : (
                     <View style={[styles.itemThumb, styles.itemThumbPlaceholder, { backgroundColor: Colors.light.primary + '20' }]}>
-                      <Ionicons name="bag" size={20} color={Colors.light.primary} />
+                      <Image source={categoryArt(product?.title ?? '')} style={styles.itemArt} />
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
@@ -322,11 +323,7 @@ export default function OrderDetailScreen() {
               );
             })
           )}
-        </View>
-
-        {/* Amounts */}
-        <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border, gap: 10 }]}>
-          <Text style={[styles.sectionTitle, { color: tc.text }]}>Summary</Text>
+          <View style={[styles.rule, { backgroundColor: tc.border }]} />
           <View style={styles.sumRow}>
             <Text style={[styles.meta, { color: tc.sub }]}>Subtotal</Text>
             <Text style={[styles.sumValue, { color: tc.text }]}>{money(order.subtotal)}</Text>
@@ -351,10 +348,10 @@ export default function OrderDetailScreen() {
 
         {/* Address */}
         {addressLines.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: tc.card, borderColor: tc.border }]}>
+          <View style={[styles.card, { backgroundColor: tc.card }]}>
             <Text style={[styles.sectionTitle, { color: tc.text }]}>{role === 'seller' ? 'Send to' : 'Deliver to'}</Text>
             <View style={styles.addressRow}>
-              <Ionicons name="location" size={18} color={Colors.light.primary} />
+              <Ionicons name="location" size={17} color={Colors.light.primary} />
               <Text style={[styles.addressText, { color: tc.text }]}>{addressLines.join(', ')}</Text>
             </View>
             {address.phone ? (
@@ -381,27 +378,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    paddingBottom: 10,
+    zIndex: 2,
+    shadowColor: '#0F1419',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   backBtn: { width: 40, height: 40, justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '700' },
-  content: { padding: 16, gap: 14 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
+  content: { padding: 16, gap: 10 },
+  card: { borderRadius: 18, padding: 14, gap: 8, shadowColor: '#0F1419', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  rule: { height: 1, marginVertical: 2 },
+  itemArt: { width: 30, height: 30 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
   badgeText: { fontSize: 13, fontWeight: '700' },
   meta: { fontSize: 13 },
   note: { fontSize: 14, lineHeight: 21 },
   sectionTitle: { fontSize: 16, fontWeight: '800' },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  itemThumb: { width: 52, height: 52, borderRadius: 14 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  itemThumb: { width: 44, height: 44, borderRadius: 12 },
   itemThumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   itemName: { fontSize: 15, fontWeight: '600', marginBottom: 2 },
   itemTotal: { fontSize: 15, fontWeight: '700' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sumValue: { fontSize: 14, fontWeight: '600' },
-  totalRow: { borderTopWidth: 1, paddingTop: 12, marginTop: 2 },
+  totalRow: { borderTopWidth: 1, paddingTop: 8, marginTop: 2 },
   totalLabel: { fontSize: 16, fontWeight: '800' },
   totalValue: { fontSize: 18, fontWeight: '800' },
   addressRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

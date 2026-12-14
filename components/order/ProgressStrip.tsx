@@ -2,8 +2,8 @@ import { Text } from '@/components/AppText';
 import Colors from '@/constants/Colors';
 import type { JourneyState } from '@/utils/journeyState';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import StepIcon from './StepIcon';
+import { Image, StyleSheet, View } from 'react-native';
+import { STEP_ART } from '@/constants/StepArt';
 
 /* The small version of the journey, for a row in a list: the drawing of the stage
    it is at on a teal tile, its name and "step 3 of 6", a segmented bar of how far
@@ -25,7 +25,7 @@ export default function ProgressStrip({
     return (
       <View style={styles.row}>
         <View style={[styles.tile, { borderColor: theme.border, borderStyle: 'dashed', borderWidth: 1.5 }]}>
-          <StepIcon kind={state.kind} size={20} ink={theme.sub} soft={theme.border} cut={isDark ? '#1C1C1E' : '#FFFFFF'} />
+          <Image source={STEP_ART[state.kind]} style={[styles.art, { opacity: 0.35 }]} />
         </View>
         <Text style={{ color: theme.sub, fontSize: 14, fontWeight: '700' }}>{state.ended}</Text>
       </View>
@@ -36,8 +36,8 @@ export default function ProgressStrip({
   return (
     <View>
       <View style={styles.row}>
-        <View style={[styles.tile, { backgroundColor: done ? '#4CD964' : TEAL }]}>
-          <StepIcon kind={state.kind} size={22} ink="#0F1419" soft="#FFFFFF" cut={done ? '#4CD964' : TEAL} />
+        <View style={[styles.tile, { backgroundColor: isDark ? '#0F2F36' : '#E8FAFC' }]}>
+          <Image source={STEP_ART[state.kind]} style={styles.art} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.text, fontSize: 14.5, fontWeight: '800' }} numberOfLines={1}>
@@ -65,6 +65,7 @@ export default function ProgressStrip({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tile: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  art: { width: 28, height: 28 },
   needs: { backgroundColor: '#FFB300', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   needsText: { color: '#0F1419', fontSize: 12, fontWeight: '800' },
   bar: { flexDirection: 'row', gap: 3, marginTop: 10 },
