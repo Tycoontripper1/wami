@@ -32,7 +32,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const mapSellerTransaction = (t: SellerTransaction, index: number): Transaction => ({
   id: String(t.id ?? index),
   title: t.description ?? t.title ?? t.type ?? 'Transaction',
-  amount: Number(t.amount ?? 0),
+  amount: Math.abs(Number(t.amount ?? 0)),
   type: (t.type === 'debit' || t.amount < 0) ? 'debit' : 'credit',
   category: t.category ?? t.type ?? 'other',
   date: t.created_at ?? t.date ?? '',
