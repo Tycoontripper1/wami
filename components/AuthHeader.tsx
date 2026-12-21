@@ -5,9 +5,9 @@ import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = {
-  /** First line of the headline. */
+  /** The headline; it wraps only when the screen is too narrow for it. */
   title: string;
-  /** Second line of the headline. */
+  /** The rest of the headline, on the same line when it fits. */
   highlight?: string;
   subtitle?: React.ReactNode;
   onBack?: () => void;
@@ -28,7 +28,7 @@ const BUTTON_ZONE = 52; // room for the back button below the status bar
 
 /**
  * Top of the sign-in / sign-up / password screens: a back or close button,
- * a bold two-line headline and a plain subtitle. Nothing else.
+ * a bold headline and a plain subtitle. Nothing else.
  */
 export default function AuthHeader({ title, highlight, subtitle, onBack, onClose, forceLight }: Props) {
   const insets = useSafeAreaInsets();
@@ -60,7 +60,7 @@ export default function AuthHeader({ title, highlight, subtitle, onBack, onClose
       ) : null}
 
       <View style={{ paddingHorizontal: SIDE }}>
-        <Text style={[styles.title, { color: text }]}>{highlight ? `${title}\n${highlight}` : title}</Text>
+        <Text style={[styles.title, { color: text }]}>{highlight ? `${title} ${highlight}` : title}</Text>
         {subtitle ? <Text style={[styles.subtitle, { color: sub }]}>{subtitle}</Text> : null}
       </View>
     </View>

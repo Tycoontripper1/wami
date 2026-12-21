@@ -123,7 +123,7 @@ export default function ResetPasswordScreen() {
         />
 
         <Text style={styles.footerText}>
-            By continuing, I agree to Wami{'\n'}
+            By continuing, I agree to Wami{' '}
             <Text style={styles.link}>Privacy Policy</Text> and <Text style={styles.link}>Terms of Use.</Text>
         </Text>
 

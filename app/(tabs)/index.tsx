@@ -1,4 +1,5 @@
 import GuestPrompt from '@/components/GuestPrompt';
+import LiveArt from '@/components/LiveArt';
 import { ICON_ART } from '@/constants/IconArt';
 import AppGuidance from '@/components/AppGuidance';
 import { Text, TextInput } from '@/components/AppText';
@@ -323,7 +324,7 @@ export default function HomeScreen() {
 
           <View style={styles.actions}>
             <TouchableOpacity style={styles.iconBtn} onPress={() => gate('Sign in to see your notifications.', () => router.push('/notifications' as any))} accessibilityLabel="Notifications">
-              <Image source={ICON_ART.notifications} style={styles.headerArt} />
+              <LiveArt source={ICON_ART.notifications} style={styles.headerArt} move="swing" on={unread > 0} delay={600} />
               {unread > 0 && <View style={styles.badge} />}
             </TouchableOpacity>
           </View>

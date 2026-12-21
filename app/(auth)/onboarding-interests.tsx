@@ -1,33 +1,21 @@
-import OnboardingHero from '@/components/OnboardingHero';
-import { Illo } from '@/constants/Illustration';
-import OnboardingProgress from '@/components/OnboardingProgress';
-import PillButton from '@/components/PillButton';
-import Colors from '@/constants/Colors';
+import Step, { useStepColors } from '@/components/onboarding/Step';
+import { categoryDrawing } from '@/constants/OnboardingArt';
 import { toggleInterest } from '@/store/onboardingSlice';
 import { RootState } from '@/store/store';
 import { useCategories } from '@/hooks/useCategories';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StatusBar, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
 export default function OnboardingInterestsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const categories = useCategories();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const c = useStepColors();
 
   const selectedInterests = useSelector((state: RootState) => state.onboarding.interests);
-
-  const themeColors = {
-    background: isDark ? '#000' : '#fff',
-    text: isDark ? '#fff' : '#0F1419',
-    subText: isDark ? '#ccc' : '#666',
-  };
 
   const handleToggleInterest = (interest: string) => {
     dispatch(toggleInterest(interest));
@@ -42,115 +30,50 @@ export default function OnboardingInterestsScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: themeColors.background }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-
-      <View style={[styles.content, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }]}>
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <OnboardingProgress currentStep={3} totalSteps={7} />
+    <Step
+      step={3}
+      headline={[['What do you', { art: 'balloons', tilt: 8 }], ['love?']]}
+      subtitle="Pick as many as you like."
+      onSkip={handleSkip}
+      onNext={handleNext}
+      disabled={selectedInterests.length === 0}
+    >
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.grid}>
+          {categories.map(({ name: interest }) => {
+            const on = selectedInterests.includes(interest);
+            const drawing = categoryDrawing(interest);
+            return (
+              <View key={interest} style={styles.cell}>
+                <TouchableOpacity
+                  onPress={() => handleToggleInterest(interest)}
+                  activeOpacity={0.85}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={[styles.tile, { backgroundColor: on ? '#00BCD4' : c.tile }]}
+                >
+                  <View style={[styles.artBack, on && styles.artOn]}>
+                    <Image source={drawing.src} style={styles.art} resizeMode="contain" />
+                  </View>
+                  <Text style={[styles.label, { color: on ? '#0A3A44' : c.text }]} numberOfLines={2}>
+                    {interest}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })}
         </View>
-
-        {/* Main Content */}
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <OnboardingHero scene="heart" background={Illo.lime} />
-          <View style={styles.headerContainer}>
-            <Text style={[styles.title, { color: themeColors.text }]}>What interests you?</Text>
-            <Text style={[styles.subtitle, { color: themeColors.subText }]}>
-              Select the categories you'd like to explore
-            </Text>
-          </View>
-
-          <View style={styles.interestsContainer}>
-            {categories.map(({ name: interest }) => (
-              <PillButton
-                key={interest}
-                label={interest}
-                isSelected={selectedInterests.includes(interest)}
-                onPress={() => handleToggleInterest(interest)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-
-        {/* Footer */}
-        <View style={styles.footer}>
-          <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
-            <Text style={[styles.skipText, { color: themeColors.subText }]}>Skip</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={handleNext}
-            style={[styles.nextButton, { opacity: selectedInterests.length > 0 ? 1 : 0.5 }]}
-            disabled={selectedInterests.length === 0}
-          >
-            <Text style={styles.nextText}>Next</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
+      </ScrollView>
+    </Step>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-  },
-  progressContainer: {
-    marginBottom: 24,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 20,
-  },
-  headerContainer: {
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  interestsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 20,
-  },
-  skipButton: {
-    padding: 12,
-  },
-  skipText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  nextButton: {
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: 32,
-    paddingVertical: 13,
-    borderRadius: 12,
-  },
-  nextText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0F1419',
-  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
+  cell: { width: '33.333%', padding: 5 },
+  tile: { borderRadius: 18, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, minHeight: 112 },
+  artBack: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center' },
+  artOn: { backgroundColor: '#FFFFFF' },
+  art: { width: 50, height: 50 },
+  label: { fontSize: 12.5, lineHeight: 16, fontWeight: '800', textAlign: 'center', marginTop: 6 },
 });

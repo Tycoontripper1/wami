@@ -15,6 +15,7 @@ import {
   updateOrderStatus,
 } from '@/services/api/ordersService';
 import OrderJourney from '@/components/order/OrderJourney';
+import ParcelOpen from '@/components/order/ParcelOpen';
 import { categoryArt } from '@/constants/IconArt';
 import { settlePayment, verifyPayment } from '@/services/api/paymentsService';
 import { formatCurrency } from '@/types/payment';
@@ -252,6 +253,9 @@ export default function OrderDetailScreen() {
       >
         {/* State: the journey, then what to do next */}
         <View style={[styles.card, { backgroundColor: tc.card }]}>
+          {st === 'delivered' || st === 'complete' ? (
+            <ParcelOpen item={categoryArt(order.items?.[0]?.product?.title ?? '')} />
+          ) : null}
           {st === 'cancelled' ? (
             <View style={styles.badges}>
               <View style={[styles.badge, { backgroundColor: tones[status.tone].bg }]}>

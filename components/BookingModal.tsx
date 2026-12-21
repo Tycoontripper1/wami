@@ -1,11 +1,15 @@
 import Colors from '@/constants/Colors';
 import StoryScene from '@/components/StoryScene';
+import ZigzagBackdrop from '@/components/ZigzagBackdrop';
+import { categoryArt } from '@/constants/IconArt';
+import { STEP_ART } from '@/constants/StepArt';
 import { createBooking } from '@/services/api/bookingsService';
 import { addBooking, Booking } from '@/store/bookingsSlice';
 import { Ionicons } from '@/components/FlatIcon';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -57,6 +61,14 @@ const generateDates = () => {
   }
   return dates;
 };
+
+// Where a request is now (the first) and what comes after.
+const NEXT_STEPS = [
+  { art: STEP_ART.bubble, text: 'Sent' },
+  { art: STEP_ART.calendar, text: 'Accepted' },
+  { art: STEP_ART.coins, text: 'You pay' },
+  { art: STEP_ART.medal, text: 'Done' },
+];
 
 const STEP_LABELS = ['Project', 'Schedule', 'Summary', 'Done'];
 
@@ -110,7 +122,7 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
   };
 
   const goNext = () => setStep((s) => Math.min(s + 1, 4));
-  const goBack = () => (step === 1 ? resetAndClose() : setStep((s) => s - 1));
+  const goBack = () => (step === 1 || step === 4 ? resetAndClose() : setStep((s) => s - 1));
 
   const handleConfirmBooking = async () => {
     setIsSubmitting(true);
@@ -157,10 +169,10 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity onPress={goBack} style={styles.closeButton}>
-              <Ionicons name={step === 1 ? 'close' : 'arrow-back'} size={24} color={themeColors.text} />
+              <Ionicons name={step === 1 || step === 4 ? 'close' : 'arrow-back'} size={24} color={themeColors.text} />
             </TouchableOpacity>
             <Text style={[styles.title, { color: themeColors.text }]}>
-              {step < 4 ? `Step ${step} of 3` : 'Request sent'}
+              {step < 4 ? `Step ${step} of 3` : ''}
             </Text>
             <TouchableOpacity onPress={resetAndClose} style={styles.closeButton}>
               {step < 4 && <Ionicons name="close" size={24} color={themeColors.text} />}
@@ -292,7 +304,6 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
                   <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
                   {price ? (
                     <>
-                      <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
                       <View style={styles.summaryRow}>
                         <Text style={{ color: themeColors.text, fontSize: 16, fontWeight: '700' }}>Price</Text>
                         <Text style={{ color: Colors.light.primary, fontSize: 18, fontWeight: '800' }}>₦{price.toLocaleString()}</Text>
@@ -313,13 +324,39 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
                 <View style={styles.successIconWrap}>
                   <StoryScene size={100} />
                 </View>
-                <Text style={[styles.successTitle, { color: themeColors.text }]}>Request sent!</Text>
+                <Text style={[styles.successTitle, { color: themeColors.text }]}>Request sent</Text>
                 <Text style={[styles.successSub, { color: themeColors.subText }]}>
-                  {creative.name} will look at it and reply. You will see it in your bookings.
+                  {creative.name} replies first. You pay only after they accept.
                 </Text>
-                <View style={[styles.refCard, { backgroundColor: themeColors.cardBg }]}>
-                  <Text style={{ color: themeColors.subText, fontSize: 12 }}>Booking Reference</Text>
-                  <Text style={{ color: themeColors.text, fontSize: 18, fontWeight: '700', marginTop: 4 }}>{bookingRef}</Text>
+
+                {/* What was asked for, as the same ticket the cart and checkout use */}
+                <View style={[styles.ticket, { backgroundColor: themeColors.cardBg }]}>
+                  <View style={styles.wall}>
+                    <ZigzagBackdrop width={88} height={100} band="#FFC233" />
+                    <View style={styles.print}>
+                      <Image source={categoryArt(`${creative.role} ${projectType}`)} style={styles.drawing} />
+                    </View>
+                  </View>
+                  <View style={styles.ticketBody}>
+                    <Text style={[styles.ticketName, { color: themeColors.text }]} numberOfLines={1}>
+                      {projectType} with {creative.name}
+                    </Text>
+                    <Text style={[styles.ticketMeta, { color: themeColors.subText }]}>
+                      {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} at {selectedTime}
+                    </Text>
+                    <Text style={[styles.ticketMeta, { color: themeColors.subText }]}>Booking {bookingRef}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.nextRow}>
+                  {NEXT_STEPS.map((next, i) => (
+                    <View key={next.text} style={styles.next}>
+                      <View style={[styles.nextTile, { backgroundColor: i === 0 ? (isDark ? '#12343A' : '#E3F7FA') : themeColors.cardBg }]}>
+                        <Image source={next.art} style={[styles.nextArt, i > 0 && styles.later]} />
+                      </View>
+                      <Text style={[styles.nextText, { color: i === 0 ? themeColors.text : themeColors.subText }]}>{next.text}</Text>
+                    </View>
+                  ))}
                 </View>
               </View>
             )}
@@ -403,12 +440,24 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   successContainer: { alignItems: 'center', paddingVertical: 20 },
   successIconWrap: { marginBottom: 16 },
-  successTitle: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
-  successSub: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
-  refCard: { borderRadius: 16, padding: 18, alignItems: 'center', width: '100%' },
-  bookButton: { backgroundColor: Colors.light.primary, paddingVertical: 16, borderRadius: 30, alignItems: 'center', marginTop: 10 },
+  successTitle: { fontSize: 26, fontWeight: '900', marginBottom: 6 },
+  successSub: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginBottom: 20 },
+  ticket: { alignSelf: 'stretch', flexDirection: 'row', borderRadius: 18, overflow: 'hidden', minHeight: 100 },
+  wall: { width: 88, overflow: 'hidden', backgroundColor: '#FFB300', alignItems: 'center', justifyContent: 'center' },
+  print: { position: 'absolute', padding: 8, borderRadius: 10, backgroundColor: '#FFFFFF', transform: [{ rotate: '-5deg' }] },
+  drawing: { width: 44, height: 44 },
+  ticketBody: { flex: 1, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 12 },
+  ticketName: { fontSize: 15, fontWeight: '800', marginBottom: 2 },
+  ticketMeta: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  nextRow: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 18 },
+  next: { flex: 1, alignItems: 'center', gap: 6 },
+  nextTile: { alignSelf: 'stretch', height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  nextArt: { width: 40, height: 40 },
+  later: { opacity: 0.4 },
+  nextText: { fontSize: 12, fontWeight: '700' },
+  bookButton: { backgroundColor: Colors.light.primary, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
   bookButtonDisabled: { opacity: 0.5 },
   bookButtonText: { color: '#0F1419', fontSize: 16, fontWeight: '600' },
   successButtonsRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
-  secondaryButton: { flex: 1, paddingVertical: 16, borderRadius: 30, alignItems: 'center' },
+  secondaryButton: { flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

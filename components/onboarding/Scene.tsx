@@ -93,27 +93,24 @@ type Item = { src: ImageSourcePropType; ratio: number; x: number; w: number; bot
 type Config = { tint: Tint; items: Item[]; pins: Array<{ x: number; y: number; s: number; color: string }> };
 
 const img = {
-  shop: require('@/assets/onboarding/shop.png'),
-  bicycle: require('@/assets/onboarding/bicycle.png'),
+  stall: require('@/assets/onboarding/stall.png'),
+  map: require('@/assets/onboarding/map.png'),
+  scissors: require('@/assets/onboarding/scissors.png'),
+  chat: require('@/assets/onboarding/chat.png'),
   calendar: require('@/assets/onboarding/calendar.png'),
   camera: require('@/assets/onboarding/camera.png'),
-  clock: require('@/assets/onboarding/clock.png'),
-  chat: require('@/assets/onboarding/chat.png'),
-  van: require('@/assets/onboarding/van.png'),
-  home: require('@/assets/onboarding/home.png'),
+  bag: require('@/assets/onboarding/bag.png'),
   shield: require('@/assets/onboarding/shield.png'),
   coins: require('@/assets/onboarding/coins.png'),
   parcel: require('@/assets/onboarding/parcel.png'),
-  bag: require('@/assets/onboarding/bag.png'),
-  pin: require('@/assets/onboarding/pin.png'),
 };
 
 export const FIND: Config = {
   tint: TEAL_SCENE,
   items: [
-    { src: img.shop, ratio: 353 / 520, x: 0.4, w: 0.62, bottom: 0.02 },
-    { src: img.bicycle, ratio: 342 / 520, x: 0.76, w: 0.44, bottom: -0.02 },
-    { src: img.chat, ratio: 435 / 520, x: 0.13, w: 0.2, y: 0.5 },
+    { src: img.stall, ratio: 440 / 438, x: 0.37, w: 0.52, bottom: 0.01 },
+    { src: img.map, ratio: 361 / 440, x: 0.76, w: 0.38, bottom: 0.0 },
+    { src: img.scissors, ratio: 440 / 412, x: 0.84, w: 0.2, y: 0.3 },
   ],
   pins: [
     { x: 0.4, y: 0.12, s: 1.35, color: '#FF7A66' },
@@ -125,10 +122,10 @@ export const FIND: Config = {
 export const BOOK: Config = {
   tint: AMBER_SCENE,
   items: [
-    { src: img.calendar, ratio: 518 / 520, x: 0.5, w: 0.5, bottom: 0.03 },
-    { src: img.camera, ratio: 467 / 520, x: 0.17, w: 0.28, bottom: 0.01 },
-    { src: img.bag, ratio: 520 / 497, x: 0.84, w: 0.25, bottom: 0.01 },
-    { src: img.clock, ratio: 508 / 520, x: 0.78, w: 0.2, y: 0.18 },
+    { src: img.calendar, ratio: 427 / 440, x: 0.5, w: 0.48, bottom: 0.02 },
+    { src: img.camera, ratio: 338 / 440, x: 0.17, w: 0.28, bottom: 0.0 },
+    { src: img.bag, ratio: 440 / 371, x: 0.84, w: 0.22, bottom: 0.0 },
+    { src: img.chat, ratio: 401 / 439, x: 0.78, w: 0.24, y: 0.17 },
   ],
   pins: [
     { x: 0.2, y: 0.2, s: 0.9, color: '#FF7A66' },
@@ -139,10 +136,9 @@ export const BOOK: Config = {
 export const PAY: Config = {
   tint: CORAL_SCENE,
   items: [
-    { src: img.home, ratio: 441 / 520, x: 0.38, w: 0.5, bottom: 0.02 },
-    { src: img.van, ratio: 298 / 520, x: 0.78, w: 0.46, bottom: -0.01 },
-    { src: img.shield, ratio: 520 / 437, x: 0.4, w: 0.2, y: 0.08 },
-    { src: img.coins, ratio: 478 / 520, x: 0.12, w: 0.2, bottom: 0.0 },
+    { src: img.shield, ratio: 440 / 375, x: 0.45, w: 0.36, bottom: 0.08 },
+    { src: img.parcel, ratio: 440 / 437, x: 0.77, w: 0.36, bottom: 0.0 },
+    { src: img.coins, ratio: 414 / 440, x: 0.17, w: 0.3, bottom: 0.0 },
   ],
   pins: [{ x: 0.84, y: 0.2, s: 0.9, color: '#FFB300' }],
 };

@@ -26,3 +26,9 @@ export const DELIVERY_ENABLED = false;
 // only reply in text. Flip to true once POST /offers and PUT /offers/:id exist
 // and an accepted offer sets the price in the cart (see the backend brief).
 export const OFFERS_ENABLED = true;
+
+// For reviewing the design: every launch starts splash -> slides, even when
+// signed in (you stay signed in). Skip on the slides opens the welcome screen.
+// Only ever on in development builds and Expo Go, never in a release.
+// Set the right-hand side to false to launch straight to Home again.
+export const PREVIEW_INTRO = __DEV__ && true;

@@ -6,7 +6,7 @@ export const STEP_ART: Record<StepKind, number> = {
   receipt: require('@/assets/steps/receipt.png'),
   coins: require('@/assets/steps/coins.png'),
   box: require('@/assets/steps/box.png'),
-  van: require('@/assets/steps/van.png'),
+  van: require('@/assets/welcome/w-rider.png'), // a rider with the parcel,
   house: require('@/assets/steps/house.png'),
   medal: require('@/assets/steps/medal.png'),
   calendar: require('@/assets/steps/calendar.png'),

@@ -193,7 +193,7 @@ export default function CreateAccountScreen() {
                 {agreeToPrivacy && <Ionicons name="checkmark" size={16} color="#0F1419" />}
               </View>
               <Text style={[styles.checkboxText, { color: themeColors.subText }]}>
-                I agree to Wami's <Text style={styles.link}>Privacy Policy</Text> and{'\n'}
+                I agree to Wami's <Text style={styles.link}>Privacy Policy</Text> and{' '}
                 <Text style={styles.link}>Service Privacy</Text>
               </Text>
             </TouchableOpacity>
@@ -210,7 +210,7 @@ export default function CreateAccountScreen() {
                 {agreeToTerms && <Ionicons name="checkmark" size={16} color="#0F1419" />}
               </View>
               <Text style={[styles.checkboxText, { color: themeColors.subText }]}>
-                I agree to Wami's <Text style={styles.link}>Privacy Policy</Text> and{'\n'}
+                I agree to Wami's <Text style={styles.link}>Privacy Policy</Text> and{' '}
                 <Text style={styles.link}>Terms of Use</Text>
               </Text>
             </TouchableOpacity>

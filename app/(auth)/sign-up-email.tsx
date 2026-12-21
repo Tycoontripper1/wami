@@ -90,7 +90,7 @@ export default function SignUpEmailScreen() {
 
         {/* Footer Text */}
         <Text style={[styles.footerText, { color: themeColors.subText }]}>
-          By continuing, you agree to Wami's{'\n'}
+          By continuing, you agree to Wami's{' '}
           <Text style={styles.link}>Privacy Policy</Text> and{' '}
           <Text style={styles.link}>Terms of Use</Text>
         </Text>
