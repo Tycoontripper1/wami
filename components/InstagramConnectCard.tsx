@@ -2,7 +2,7 @@ import { Ionicons } from '@/components/FlatIcon';
 import { Illo } from '@/constants/Illustration';
 import { useInstagramConnection } from '@/hooks/useInstagramConnection';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { Text } from '@/components/AppText';
 
 type Props = {
@@ -22,8 +22,7 @@ export default function InstagramConnectCard({ onConnected, onBecomeCreative }: 
     useInstagramConnection();
 
   const theme = {
-    card: isDark ? '#14181D' : '#F5F7F8',
-    border: isDark ? '#2F3A46' : '#DDE3E8',
+    card: isDark ? '#14181D' : '#FFFFFF',
     text: isDark ? '#FFFFFF' : '#0F1419',
     sub: isDark ? '#B8C0C8' : '#4A545E',
   };
@@ -116,16 +115,14 @@ export default function InstagramConnectCard({ onConnected, onBecomeCreative }: 
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.card }]}>
       <View style={styles.header}>
         <View style={styles.logo}>
-          <Ionicons name="logo-instagram" size={26} color="#0F1419" />
+          <Image source={require('@/assets/icons/instagram.png')} style={styles.logoArt} resizeMode="contain" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: theme.text }]}>Bring your Instagram in</Text>
-          <Text style={[styles.help, { color: theme.sub }]}>
-            Connect your business or creator account and we'll turn your posts into listings you can edit.
-          </Text>
+          <Text style={[styles.title, { color: theme.text }]}>Instagram</Text>
+          <Text style={[styles.help, { color: theme.sub }]}>Business or creator account</Text>
         </View>
       </View>
       <View style={styles.body}>{body}</View>
@@ -135,22 +132,30 @@ export default function InstagramConnectCard({ onConnected, onBecomeCreative }: 
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 22,
-    borderWidth: 1,
+    borderRadius: 20,
     padding: 18,
+    shadowColor: '#0A3A44',
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
   header: {
     flexDirection: 'row',
     gap: 14,
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   logo: {
     width: 48,
     height: 48,
-    borderRadius: 16,
-    backgroundColor: Illo.amber,
+    borderRadius: 14,
+    backgroundColor: '#EAF9FB',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoArt: {
+    width: 36,
+    height: 36,
   },
   title: {
     fontSize: 17,
@@ -162,7 +167,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   body: {
-    marginTop: 16,
+    marginTop: 14,
     gap: 12,
   },
   row: {
