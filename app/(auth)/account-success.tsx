@@ -37,7 +37,7 @@ export default function AccountSuccessScreen() {
       <View style={[styles.content, { paddingTop: insets.top + 20 }]}>
         {/* Success Icon */}
         <View style={styles.successIconContainer}>
-          <StoryScene size={120} />
+          <StoryScene art="welcome" size={120} />
         </View>
 
         {/* Title */}

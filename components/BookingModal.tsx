@@ -322,7 +322,7 @@ export default function BookingModal({ visible, onClose, listingId, price, creat
             {step === 4 && (
               <View style={styles.successContainer}>
                 <View style={styles.successIconWrap}>
-                  <StoryScene size={100} />
+                  <StoryScene art="booking" size={100} />
                 </View>
                 <Text style={[styles.successTitle, { color: themeColors.text }]}>Request sent</Text>
                 <Text style={[styles.successSub, { color: themeColors.subText }]}>

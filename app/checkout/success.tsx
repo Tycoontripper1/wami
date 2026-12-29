@@ -62,7 +62,7 @@ export default function CheckoutSuccessScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <StoryScene size={130} />
+        <StoryScene art="order" size={130} />
 
         <Text style={[styles.title, { color: t.text }]}>Payment received</Text>
         <Text style={[styles.subtitle, { color: t.sub }]}>Wami holds your money until your order arrives.</Text>

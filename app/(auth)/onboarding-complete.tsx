@@ -98,7 +98,7 @@ export default function OnboardingCompleteScreen() {
 
         {/* Main Content */}
         <View style={styles.mainContent}>
-          <StoryScene size={120} />
+          <StoryScene art="allset" size={120} />
 
           <Text style={[styles.title, { color: themeColors.text }]}>You are all set</Text>
           <Text style={[styles.subtitle, { color: themeColors.subText }]}>

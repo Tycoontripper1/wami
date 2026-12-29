@@ -65,7 +65,7 @@ export default function SuccessScreen({
 
       <View style={styles.content}>
         <View style={styles.iconWrap}>
-          <StoryScene size={130} />
+          <StoryScene art="rated" size={130} />
         </View>
 
         <Animated.View style={{ opacity, transform: [{ translateY: slideUp }], alignItems: 'center' }}>
