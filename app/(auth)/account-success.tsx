@@ -3,7 +3,7 @@ import Colors from '@/constants/Colors';
 import { Ionicons } from '@/components/FlatIcon';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { StatusBar, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Image, StatusBar, StyleSheet, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -54,7 +54,7 @@ export default function AccountSuccessScreen() {
           onPress={handleDiscover}
         >
           <View style={styles.iconContainer}>
-             <Ionicons name="search" size={32} color={Colors.light.primary} />
+             <Image source={require('@/assets/icons/map.png')} style={styles.optionArt} resizeMode="contain" />
           </View>
           <View style={styles.textContainer}>
              <Text style={[styles.optionTitle, { color: themeColors.text }]}>Discover Creatives</Text>
@@ -70,7 +70,7 @@ export default function AccountSuccessScreen() {
           onPress={handleCreative}
         >
           <View style={styles.iconContainer}>
-             <Ionicons name="camera" size={32} color={Colors.light.primary} />
+             <Image source={require('@/assets/icons/cat-stall.png')} style={styles.optionArt} resizeMode="contain" />
           </View>
           <View style={styles.textContainer}>
              <Text style={[styles.optionTitle, { color: themeColors.text }]}>I'm a Creative</Text>
@@ -143,11 +143,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     marginBottom: 16,
   },
+  optionArt: { width: 44, height: 44 },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#fff',
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#EAF9FB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
